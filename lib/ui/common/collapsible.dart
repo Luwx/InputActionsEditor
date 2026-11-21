@@ -4,7 +4,7 @@ import 'package:flutter/material.dart' show Durations, Easing;
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
 
-const Duration collapsibleDuration = Durations.medium2;
+const Duration collapsibleDuration = Durations.medium1;
 
 const Curve _expandCurve = Easing.standard;
 

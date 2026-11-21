@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:input_actions_editor/domain/conditions/condition_value_codec.dart';
+import 'package:input_actions_editor/domain/conditions/condition_variable_registry.dart';
 import 'package:input_actions_editor/model/condition.dart';
 import 'package:input_actions_editor/services/kwin_window_service.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/conditions/catalog/variable_catalog.dart';
@@ -45,6 +46,8 @@ class ValueInput extends ConsumerWidget {
     final type = info?.type;
     final value = condition.value;
     final variable = condition.variable.name;
+    final pixelReadout =
+        info?.variable == ConditionVariableId.pointerPositionScreenPercentage;
 
     // Values we don't support are shown as-is, so saving keeps them.
     if (_rawValue(value) case final raw?) return RawFallback(raw: raw);
@@ -53,6 +56,7 @@ class ValueInput extends ConsumerWidget {
       if (type == ConditionValueType.point) {
         return PointBetweenInput(
           value: _pointRangeValue(value),
+          pixelReadout: pixelReadout,
           onChanged: (from, to) => onChanged(
             ConditionValue.range(
               from: ConditionValue.point(from.$1, from.$2),
@@ -173,6 +177,7 @@ class ValueInput extends ConsumerWidget {
       return PointInput(
         value: value.pointOrNull,
         operator: condition.operator,
+        pixelReadout: pixelReadout,
         onChanged: (x, y) => onChanged(ConditionValue.point(x, y)),
       );
     }

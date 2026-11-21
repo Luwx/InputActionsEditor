@@ -183,7 +183,7 @@ class _ModifierChip extends StatelessWidget {
       size: .sm,
       onPress: () => _handleTap(context),
       child: AnimatedSize(
-        duration: const Duration(milliseconds: 200),
+        duration: const Duration(milliseconds: 100),
         child: Text(label),
       ),
     );

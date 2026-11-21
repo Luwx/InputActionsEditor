@@ -19,6 +19,7 @@ class PointInput extends StatelessWidget {
     required this.value,
     required this.operator,
     required this.onChanged,
+    this.pixelReadout = false,
     super.key,
   });
 
@@ -27,6 +28,7 @@ class PointInput extends StatelessWidget {
   /// Decides which area of the preview is shaded as matching.
   final ConditionOperator operator;
   final void Function(double x, double y) onChanged;
+  final bool pixelReadout;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +46,7 @@ class PointInput extends StatelessWidget {
           if (value == null) onChanged(point.$1, point.$2);
         },
         onChanged: (points) => onChanged(points[0].$1, points[0].$2),
+        pixelReadout: pixelReadout,
       ),
     );
   }
@@ -53,11 +56,13 @@ class PointBetweenInput extends StatelessWidget {
   const PointBetweenInput({
     required this.value,
     required this.onChanged,
+    this.pixelReadout = false,
     super.key,
   });
 
   final ({(double, double)? from, (double, double)? to}) value;
   final void Function((double, double) from, (double, double) to) onChanged;
+  final bool pixelReadout;
 
   @override
   Widget build(BuildContext context) {
@@ -82,6 +87,7 @@ class PointBetweenInput extends StatelessWidget {
           if (value.from == null || value.to == null) onChanged(from, to);
         },
         onChanged: (points) => onChanged(points[0], points[1]),
+        pixelReadout: pixelReadout,
       ),
     );
   }
@@ -120,6 +126,7 @@ class _PointPopoverChip extends HookWidget {
     required this.operator,
     required this.onOpen,
     required this.onChanged,
+    required this.pixelReadout,
   });
 
   final String label;
@@ -128,6 +135,7 @@ class _PointPopoverChip extends HookWidget {
   final ConditionOperator operator;
   final VoidCallback onOpen;
   final void Function(List<(double, double)> points) onChanged;
+  final bool pixelReadout;
 
   @override
   Widget build(BuildContext context) {
@@ -165,6 +173,7 @@ class _PointPopoverChip extends HookWidget {
           operator: operator,
           onChanged: onChanged,
           menuOpen: menuOpen,
+          pixelReadout: pixelReadout,
         ),
       ),
       child: _CoordinateChip(
@@ -178,19 +187,20 @@ class _PointPopoverChip extends HookWidget {
   }
 }
 
-/// Spin box row per point, the preview canvas, and the pixel readout.
 class _PointEditor extends StatelessWidget {
   const _PointEditor({
     required this.points,
     required this.operator,
     required this.onChanged,
     required this.menuOpen,
+    required this.pixelReadout,
   });
 
   final List<(double, double)> points;
   final ConditionOperator operator;
   final void Function(List<(double, double)> points) onChanged;
   final ValueNotifier<bool> menuOpen;
+  final bool pixelReadout;
 
   void _update(int index, (double, double) point) {
     final next = [...points];
@@ -232,10 +242,12 @@ class _PointEditor extends StatelessWidget {
             onChanged: onChanged,
           ),
         ),
-        const SizedBox(height: 8),
-        Center(
-          child: _PixelReadout(points: points, menuOpen: menuOpen),
-        ),
+        if (pixelReadout) ...[
+          const SizedBox(height: 8),
+          Center(
+            child: _PixelReadout(points: points, menuOpen: menuOpen),
+          ),
+        ],
       ],
     );
   }

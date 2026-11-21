@@ -3,9 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
+import 'package:input_actions_editor/domain/conditions/condition_variable_registry.dart';
 import 'package:input_actions_editor/model/condition.dart';
+import 'package:input_actions_editor/ui/features/gestures/editor/conditions/catalog/variable_catalog.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/conditions/widgets/point_input.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/conditions/widgets/point_preview.dart';
+import 'package:input_actions_editor/ui/features/gestures/editor/conditions/widgets/value_input.dart';
 
 import '../../../../../../helpers/themed_app.dart';
 
@@ -40,6 +43,7 @@ void main() {
           value: const (0.5, 0.25),
           operator: ConditionOperator.equals,
           onChanged: (_, _) {},
+          pixelReadout: true,
         ),
       ),
     );
@@ -65,6 +69,7 @@ void main() {
           value: const (0.5, 0.25),
           operator: ConditionOperator.equals,
           onChanged: (_, _) {},
+          pixelReadout: true,
         ),
       ),
     );
@@ -107,6 +112,7 @@ void main() {
         PointBetweenInput(
           value: (from: const (0.25, 0.5), to: const (0.75, 1)),
           onChanged: (_, _) {},
+          pixelReadout: true,
         ),
       ),
     );
@@ -118,4 +124,36 @@ void main() {
     await _pickResolution(tester, '1920 × 1080');
     expect(find.text(': 960 × 540 px'), findsOneWidget);
   });
+
+  for (final (variable, shown) in [
+    (ConditionVariableId.pointerPositionScreenPercentage, true),
+    (ConditionVariableId.pointerPositionWindowPercentage, false),
+    (ConditionVariableId.finger5InitialPositionPercentage, false),
+    (ConditionVariableId.thumbPositionPercentage, false),
+  ]) {
+    testWidgets('${variable.configName} ${shown ? 'shows' : 'hides'} the '
+        'screen pixel readout', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(500, 520));
+      await tester.pumpWidget(
+        _host(
+          ValueInput(
+            condition: VariableCondition(
+              variable: ConditionVariableRef.known(variable.configName),
+              operator: ConditionOperator.lessThan,
+              value: const ConditionValue.point(0.5, 0.25),
+            ),
+            info: findVariable(variable.configName),
+            onChanged: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.textContaining('.5,'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PointPreview), findsOneWidget);
+      expect(find.byType(FPopoverMenu), shown ? findsOneWidget : findsNothing);
+    });
+  }
 }
