@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
 import 'package:input_actions_editor/domain/misc/keyboard_scancodes.dart';
 import 'package:input_actions_editor/ui/common/label_with_tooltip.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/state/edit_location_scope.dart';
@@ -44,8 +44,8 @@ class ShortcutSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final keysField = ref.gestureField(
       context,
-      shortcutKeysLens,
-      fallbackValue: () => const <String>[],
+      shortcutKeysField,
+      fallback: () => const <String>[],
     );
     final currentKeys = keysField.value;
     final mainKey = currentKeys
@@ -59,7 +59,7 @@ class ShortcutSection extends ConsumerWidget {
     }
 
     return RevealedField(
-      field: ConfigDirtyField.shortcutKeys,
+      field: shortcutKeysField,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

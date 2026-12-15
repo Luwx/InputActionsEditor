@@ -3,23 +3,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
-import 'package:input_actions_editor/domain/diff/dirty_locations.dart';
-import 'package:input_actions_editor/domain/edit/config_edit.dart';
+import 'package:input_actions_editor/domain/edit/config_queries.dart';
 import 'package:input_actions_editor/domain/edit/edit_scope.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart'
-    show gestureAt, gestureConditionsLens, gestureLocationAt;
+import 'package:input_actions_editor/domain/edit/fields.dart';
 import 'package:input_actions_editor/model/condition.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
-import 'package:input_actions_editor/projections/dirty_providers.dart';
 import 'package:input_actions_editor/services/kwin_window_service.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
 import 'package:input_actions_editor/ui/common/spinbox.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/conditions/condition_editor.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/conditions/widgets/point_preview.dart';
+import 'package:input_actions_editor/ui/helpers/editable_field.dart';
 
 import '../../../../../../helpers/seeded_config_controller.dart';
 import '../../../../../../helpers/themed_app.dart';
@@ -236,8 +234,8 @@ const _pointCondition = VariableCondition(
 );
 
 const _pointConfig = Config(
-  mouseNodes: [
-    GestureNode.leaf(
+  mouseEntries: [
+    GestureEntry.single(
       PressGesture(common: TriggerCommon(conditions: _pointCondition)),
     ),
   ],
@@ -273,26 +271,15 @@ class _PointDirtyEditor extends ConsumerWidget {
       DeviceType.mouse,
       0,
     )!;
-    final condition = gestureAt(session.draft, location)?.common.conditions;
+    final field = ref.bind(
+      location.editId,
+      gestureConditionsField,
+    );
 
     return ConditionEditor.generic(
-      condition: condition,
-      onConditionChanged: (next) {
-        ref
-            .read(configControllerProvider.notifier)
-            .add(
-              SetLens(gestureConditionsLens(location), next),
-              scope: const GesturesScope(),
-            );
-      },
-      dirtyState: ref.watch(
-        gestureSectionDirtyStateProvider(
-          GestureSectionLocation(
-            gesture: location,
-            field: GestureSectionDirtyField.triggerConditions,
-          ),
-        ),
-      ),
+      condition: field.value,
+      onConditionChanged: field.onChanged,
+      dirtyState: field.dirty,
     );
   }
 }

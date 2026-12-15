@@ -2,9 +2,8 @@ import 'package:flutter/material.dart' hide Action;
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:forui/forui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/model/action.dart';
-import 'package:input_actions_editor/ui/common/tree_list/tree_move.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/editors/editor_context_menu/menu_tree.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/editors/editor_context_menu/widgets/menu_actions_sheet.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/editors/editor_context_menu/widgets/menu_add_row.dart';
@@ -13,6 +12,7 @@ import 'package:input_actions_editor/ui/features/gestures/editor/actions/editors
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/state/action_editor_notifier.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/state/edit_location_scope.dart';
 import 'package:input_actions_editor/ui/l10n/context_ext.dart';
+import 'package:tree_list/tree_list.dart';
 
 class EditorContextMenu extends HookConsumerWidget {
   const EditorContextMenu({this.onGrow, this.onSettled, super.key});
@@ -116,7 +116,7 @@ class EditorContextMenu extends HookConsumerWidget {
 
     final selectedLocation = selected == null
         ? null
-        : MenuItemLocation(action: location, itemId: selected);
+        : MenuItemLocation(itemId: selected);
     final detail = selectedLocation == null
         ? Text(
             context.l10n.actionContextMenuEmpty,

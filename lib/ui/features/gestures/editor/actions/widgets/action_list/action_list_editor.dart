@@ -13,13 +13,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:forui/forui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/ui/common/edit_shortcuts.dart';
-import 'package:input_actions_editor/ui/common/tree_list/marquee_overlay.dart';
 import 'package:input_actions_editor/ui/debug/print_build.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/state/action_editor_notifier.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/widgets/action_list/action_list_choreography.dart';
-import 'package:input_actions_editor/ui/features/gestures/editor/actions/widgets/action_list/action_list_scope.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/widgets/action_list/add_action_scope.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/widgets/action_list/widgets/action_drop_targets.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/widgets/action_list/widgets/action_list_header.dart';
@@ -27,6 +25,7 @@ import 'package:input_actions_editor/ui/features/gestures/editor/actions/widgets
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/widgets/action_list/widgets/action_list_rows.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/widgets/add_action_dialog.dart';
 import 'package:input_actions_editor/ui/l10n/context_ext.dart';
+import 'package:tree_list/tree_list.dart';
 
 /// Horizontal step per nesting level.
 const double actionIndent = 24;
@@ -45,12 +44,13 @@ const double actionCardGap = 4;
 const double actionElbow = actionCardGap + actionHeaderExtent / 2;
 
 class ActionListEditor extends HookConsumerWidget {
-  const ActionListEditor({super.key});
+  const ActionListEditor({required this.source, super.key});
+
+  final ActionSource source;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     printBuild(5, 'actionListEditor build');
-    final source = context.actionSource;
     final scope = AddActionScope.maybeOf(context);
     final listKey = useMemoized(GlobalKey.new);
     final choreo = useActionListChoreography(

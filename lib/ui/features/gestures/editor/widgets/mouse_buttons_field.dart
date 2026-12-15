@@ -1,8 +1,8 @@
+import 'package:edit_tree/edit_tree.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
-import 'package:input_actions_editor/domain/diff/dirty_semantics.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/ui/common/extensions.dart';
 import 'package:input_actions_editor/ui/common/label_with_tooltip.dart';
@@ -27,12 +27,12 @@ class MouseButtonsField extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final buttonsField = ref.scopedSchemaField(
+    final buttonsField = ref.scopedField(
       context,
       field: gestureMouseButtonsField,
       groupField: gestureGroupMouseButtonsField,
     );
-    final exactOrderField = ref.scopedSchemaField(
+    final exactOrderField = ref.scopedField(
       context,
       field: gestureMouseButtonsExactOrderField,
       groupField: gestureGroupMouseButtonsExactOrderField,

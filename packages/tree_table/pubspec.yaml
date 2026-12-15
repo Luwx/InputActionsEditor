@@ -1,0 +1,12 @@
+name: tree_table
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.11.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+  forui: ^0.25.0

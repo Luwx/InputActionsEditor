@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:edit_tree/edit_tree.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -11,16 +12,16 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:input_actions_editor/app_state/app_router.dart';
 import 'package:input_actions_editor/app_state/navigation/app_destination.dart';
 import 'package:input_actions_editor/app_state/navigation/nav_controller.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/config_queries.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/model/condition.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/model/gesture.dart';
 import 'package:input_actions_editor/model/gesture_conflict.dart'
     hide gestureCommon, gestureDisplayName, gestureTypeLabel;
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/projections/conflict_provider.dart';
-import 'package:input_actions_editor/projections/dirty_providers.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
 import 'package:input_actions_editor/store/edit_reveal_provider.dart';
 import 'package:input_actions_editor/ui/common/app_tooltip.dart';
@@ -30,9 +31,6 @@ import 'package:input_actions_editor/ui/common/layout/sliver_header_support.dart
 import 'package:input_actions_editor/ui/common/menu_shortcut_hint.dart';
 import 'package:input_actions_editor/ui/common/rename_dialog.dart';
 import 'package:input_actions_editor/ui/common/reorderable_groupable_list/reorderable_groupable_list.dart';
-import 'package:input_actions_editor/ui/common/tree_list/list_transitions.dart';
-import 'package:input_actions_editor/ui/common/tree_list/tree_motion.dart';
-import 'package:input_actions_editor/ui/common/tree_list/tree_move.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/bulk_edit/state/bulk_edit_active_provider.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/state/gesture_editor_notifier.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/state/selected_group_provider.dart';
@@ -51,6 +49,7 @@ import 'package:input_actions_editor/ui/features/gestures/list/widgets/gesture_l
 import 'package:input_actions_editor/ui/l10n/context_ext.dart';
 import 'package:input_actions_editor/ui/l10n/labels/gesture_labels.dart';
 import 'package:scroll_animator/scroll_animator.dart';
+import 'package:tree_list/tree_list.dart';
 
 part 'gesture_list_section/choreography.dart';
 part 'gesture_list_section/flat_list.dart';
@@ -80,11 +79,9 @@ class GestureListSection extends HookConsumerWidget {
       Gesture gesture, {
       int? groupKey,
     }) {
-      final config = ref.read(draftConfigProvider);
-      final existingGestures = config.gesturesForDevice(device);
-      final existingIds = {
-        for (final g in existingGestures) g.common.editId,
-      };
+      final existingGestures = ref
+          .read(draftConfigProvider)
+          .gesturesForDevice(device);
       final l10n = context.l10n;
       final typeLabel = gestureTypeLabel(gesture, l10n);
       final sameTypeCount = existingGestures
@@ -94,19 +91,13 @@ class GestureListSection extends HookConsumerWidget {
       final named = gesture.withCommon(
         gesture.common.copyWith(name: defaultName),
       );
-      ref
+      final location = ref
           .read(gestureCommandsProvider)
           .addGesture(device, named, groupKey: groupKey);
-      // The editId is assigned when the add lands in the draft, so the
-      // identity location is only known after the dispatch
-      final draft = ref.read(draftConfigProvider);
-      final newIndex = draft
-          .gesturesForDevice(device)
-          .indexWhere((g) => !existingIds.contains(g.common.editId));
-      if (newIndex < 0) return;
-      ref.read(addedGestureProvider.notifier).markAdded(newIndex);
-      final location = gestureLocationAt(draft, device, newIndex);
       if (location == null) return;
+      final newIndex = gestureIndexOf(ref.read(draftConfigProvider), location);
+      if (newIndex == null) return;
+      ref.read(addedGestureProvider.notifier).markAdded(newIndex);
       context.selectGesture(location);
       choreo.scrollToGesture(location);
     }
@@ -120,7 +111,7 @@ class GestureListSection extends HookConsumerWidget {
       };
       ref
           .read(gestureCommandsProvider)
-          .addGroup(device, GestureGroupNode(name: name), parentKey: parentKey);
+          .addGroup(device, GestureGroup(name: name), parentKey: parentKey);
       final added = _groupKeysOf(
         ref.read(draftConfigProvider),
         device,
@@ -736,11 +727,15 @@ class _ConflictTileIcon extends ConsumerWidget {
 
     // Keep the indicator quiet when the user has only touched the *other* side
     // of the conflict
-    final focusDirty = ref.watch(gestureDirtyProvider(focus));
+    final focusDirty = ref.watchSession((s) => s.gestureDirty(focus).isDirty);
     final visible = focusDirty
         ? conflicts
         : conflicts
-              .where((c) => !ref.watch(gestureDirtyProvider(c.other(focus))))
+              .where(
+                (c) => !ref.watchSession(
+                  (s) => s.gestureDirty(c.other(focus)).isDirty,
+                ),
+              )
               .toList();
     if (visible.isEmpty) return const SizedBox.shrink();
 

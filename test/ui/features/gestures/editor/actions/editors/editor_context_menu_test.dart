@@ -3,7 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/config_queries.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/l10n/app_localizations.dart';
 import 'package:input_actions_editor/model/action.dart';
 import 'package:input_actions_editor/model/enums.dart';
@@ -88,7 +89,9 @@ List<MenuItem> _entries(WidgetTester tester) {
   final draft = _container(
     tester,
   ).read(configControllerProvider).requireValue.draft;
-  final action = actionsOf(gestureAt(draft, _gesture)!.common).first.action;
+  final action = allActions(
+    gestureAt(draft, _gesture)!.common.actions,
+  ).first.action;
   return (action as ContextMenuAction).items.map(_withoutIds).toList();
 }
 

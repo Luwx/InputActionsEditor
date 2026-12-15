@@ -9,12 +9,12 @@ import 'package:input_actions_editor/app_state/app/app_state_provider.dart';
 import 'package:input_actions_editor/app_state/navigation/app_destination.dart';
 import 'package:input_actions_editor/app_state/navigation/nav_controller.dart';
 import 'package:input_actions_editor/data/yaml/stroke_yaml.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/config_queries.dart';
 import 'package:input_actions_editor/l10n/app_localizations.dart';
 import 'package:input_actions_editor/model/action.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/stroke.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
@@ -34,8 +34,8 @@ final _strokeA = Stroke(
 );
 
 final _seed = Config(
-  mouseNodes: [
-    const GestureNode.leaf(
+  mouseEntries: [
+    const GestureEntry.single(
       PressGesture(
         common: TriggerCommon(
           name: 'First',
@@ -43,8 +43,10 @@ final _seed = Config(
         ),
       ),
     ),
-    const GestureNode.leaf(PressGesture(common: TriggerCommon(name: 'Second'))),
-    GestureNode.leaf(
+    const GestureEntry.single(
+      PressGesture(common: TriggerCommon(name: 'Second')),
+    ),
+    GestureEntry.single(
       StrokeGesture(
         common: const TriggerCommon(name: 'Drawn'),
         strokes: [_strokeA],

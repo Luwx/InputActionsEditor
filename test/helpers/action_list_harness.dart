@@ -6,20 +6,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/l10n/app_localizations.dart';
 import 'package:input_actions_editor/model/action.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
 import 'package:input_actions_editor/ui/common/sliver_smart_anchor.dart';
 import 'package:input_actions_editor/ui/common/theme/forui_color_themes.dart';
-import 'package:input_actions_editor/ui/common/tree_list/list_transitions.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/widgets/action_list/action_list_editor.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/state/edit_location_scope.dart';
+import 'package:tree_list/tree_list.dart';
+
+import 'seeded_config_controller.dart';
 
 const seedEditId = 9001;
 
@@ -44,14 +46,16 @@ class SeededActionsController extends ConfigController {
   Future<EditSession> build() {
     final normalized = assignEditIds(
       Config(
-        mouseNodes: [
-          GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(
             gesture(common: common.copyWith(editId: seedEditId)),
           ),
         ],
       ),
     );
-    return SynchronousFuture(EditSession(draft: normalized, saved: normalized));
+    return SynchronousFuture(
+      startSession(draft: normalized, saved: normalized),
+    );
   }
 }
 
@@ -82,7 +86,9 @@ Widget actionListHost(
                   device: DeviceType.mouse,
                   editId: seedEditId,
                 ),
-                child: ActionListEditor(),
+                child: ActionListEditor(
+                  source: ActionSource.gesture(seedEditId),
+                ),
               ),
             ),
           ),
@@ -254,7 +260,9 @@ Future<ProviderContainer> pumpAnchoredActionList(
                     controller: anchorController,
                     child: const EditLocationScope(
                       gesture: gestureLocation,
-                      child: ActionListEditor(),
+                      child: ActionListEditor(
+                        source: ActionSource.gesture(seedEditId),
+                      ),
                     ),
                   ),
                 ),

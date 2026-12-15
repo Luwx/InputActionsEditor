@@ -2,13 +2,10 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:input_actions_editor/model/action.dart';
 import 'package:input_actions_editor/model/condition.dart';
 import 'package:input_actions_editor/model/enums.dart';
-import 'package:meta_generator/meta_generator.dart';
 
 part 'trigger_common.freezed.dart';
-part 'trigger_common.g.dart';
 
 @freezed
-@withMeta
 abstract class TriggerCommon with _$TriggerCommon {
   const factory TriggerCommon({
     String? name,
@@ -32,16 +29,12 @@ abstract class TriggerCommon with _$TriggerCommon {
     @Default({}) Map<String, Object?> extra,
     @Default([]) List<TriggerAction> actions,
 
-    /// In-memory only, never serialized. A stable identity assigned by
-    /// [ConfigController] so per-gesture undo history survives reorders/index
-    /// shifts. Excluded from dirty-diff comparisons via
-    /// [comparableTriggerCommon].
+    /// The editing entity's id, in memory only; never serialized.
     int? editId,
   }) = _TriggerCommon;
 }
 
 @freezed
-@withMeta
 abstract class MotionCommon with _$MotionCommon {
   const factory MotionCommon({TriggerSpeed? speed, bool? lockPointer}) =
       _MotionCommon;

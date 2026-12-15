@@ -20,9 +20,9 @@ final class _GestureListViewModel extends Equatable {
         : config.gestureCountForDevice(deviceFilter);
     // A disabled ancestor disables the whole subtree.
     final disabledGroupKeys = <int>{};
-    void walk(List<GestureNode> nodes, {required bool ancestorDisabled}) {
+    void walk(List<GestureEntry> nodes, {required bool ancestorDisabled}) {
       for (final node in nodes) {
-        if (node is! GestureGroupNode) continue;
+        if (node is! GestureGroup) continue;
         final disabled = ancestorDisabled || !node.enabled;
         final key = node.editId;
         if (disabled && key != null) disabledGroupKeys.add(key);
@@ -31,7 +31,7 @@ final class _GestureListViewModel extends Equatable {
     }
 
     for (final device in DeviceType.values) {
-      walk(config.nodesForDevice(device), ancestorDisabled: false);
+      walk(config.entriesForDevice(device), ancestorDisabled: false);
     }
 
     return _GestureListViewModel(

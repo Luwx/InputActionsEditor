@@ -2,7 +2,7 @@ import 'package:input_actions_editor/data/config_encoder.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/model/gesture.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/keyboard_gesture.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/pointer_gesture.dart';
@@ -124,13 +124,13 @@ String gestureYamlSnippet({
   required DeviceType device,
   required Object gesture,
 }) {
-  final node = GestureNode.leaf(gesture as Gesture);
+  final node = GestureEntry.single(gesture as Gesture);
   final config = switch (device) {
-    DeviceType.mouse => Config(mouseNodes: [node]),
-    DeviceType.keyboard => Config(keyboardNodes: [node]),
-    DeviceType.pointer => Config(pointerNodes: [node]),
-    DeviceType.touchpad => Config(touchpadNodes: [node]),
-    DeviceType.touchscreen => Config(touchscreenNodes: [node]),
+    DeviceType.mouse => Config(mouseEntries: [node]),
+    DeviceType.keyboard => Config(keyboardEntries: [node]),
+    DeviceType.pointer => Config(pointerEntries: [node]),
+    DeviceType.touchpad => Config(touchpadEntries: [node]),
+    DeviceType.touchscreen => Config(touchscreenEntries: [node]),
   };
   return encodeConfig(config, '').trim();
 }

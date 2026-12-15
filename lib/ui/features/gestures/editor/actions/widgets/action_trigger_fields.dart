@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
 import 'package:input_actions_editor/model/action.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/model/gesture.dart';
@@ -55,7 +55,6 @@ class ActionTriggerFields extends HookConsumerWidget {
     if (visibleFields.isEmpty) return const SizedBox.shrink();
 
     final actionLocation = context.actionLocation;
-    final gestureLocation = context.gestureLocation;
     final (:showInterval, :showThreshold) = ref.watch(
       actionEditorProvider(actionLocation).select(
         (vm) => (
@@ -64,25 +63,25 @@ class ActionTriggerFields extends HookConsumerWidget {
         ),
       ),
     );
-    final triggerOnField = ref.actionSchemaField(context, actionTriggerOnField);
-    final intervalField = ref.actionSchemaField(context, actionIntervalField);
-    final thresholdField = ref.actionSchemaField(context, actionThresholdField);
-    final limitField = ref.actionSchemaField(context, actionLimitField);
+    final triggerOnField = ref.actionField(context, actionTriggerOnField);
+    final intervalField = ref.actionField(context, actionIntervalField);
+    final thresholdField = ref.actionField(context, actionThresholdField);
+    final limitField = ref.actionField(context, actionLimitField);
     final showDelay = visibleFields.contains(
       ActionTriggerOptionField.inputDelay,
     );
     final delayField = showDelay
-        ? ref.actionSchemaField(context, actionInputDelayField)
+        ? ref.actionField(context, actionInputDelayField)
         : null;
     final conflictingField = ref.actionField(
       context,
-      actionConflictingLens,
-      fallbackValue: () => true,
+      actionConflictingField,
+      fallback: () => true,
     );
     // The lists are const, so an unrelated edit reselects the same instance.
     final supportedOnValues = ref.watch(
       configControllerProvider.select((s) {
-        final gesture = gestureAt(s.requireValue.draft, gestureLocation);
+        final gesture = s.requireValue.gestureOf(actionLocation);
         return gesture == null
             ? kAllTriggerOnOptions
             : supportedTriggerOnOptions(
@@ -112,18 +111,18 @@ class ActionTriggerFields extends HookConsumerWidget {
     final tooltipKind = ref.watch(
       configControllerProvider.select(
         (s) => _conflictingTooltipKind(
-          gestureAt(s.requireValue.draft, gestureLocation),
+          s.requireValue.gestureOf(actionLocation),
         ),
       ),
     );
     final conditionsField = ref.actionField(
       context,
-      actionConditionsLens,
-      fallbackValue: () => null,
+      actionConditionsField,
+      fallback: () => null,
     );
 
     Widget revealable(ActionTriggerOptionField field, Widget child) =>
-        RevealedField(field: field.dirtyField, child: child);
+        RevealedField(field: field.field, child: child);
 
     final intervalController = useSyncedTextController(
       intervalField.text,
@@ -383,7 +382,7 @@ class ActionTriggerFields extends HookConsumerWidget {
             titleTooltipContent: const ActionConditionsTooltip(),
             condition: conditionsField.value,
             onConditionChanged: conditionsField.onChanged,
-            revealField: ActionTriggerOptionField.conditions.dirtyField,
+            revealField: ActionTriggerOptionField.conditions.field,
           ),
         ],
       ],
@@ -403,15 +402,15 @@ enum ActionTriggerOptionField {
   inputDelay,
 }
 
-extension ActionTriggerOptionFieldSchema on ActionTriggerOptionField {
-  ConfigDirtyField get dirtyField => switch (this) {
-    ActionTriggerOptionField.triggerOn => ConfigDirtyField.actionTriggerOn,
-    ActionTriggerOptionField.interval => ConfigDirtyField.actionInterval,
-    ActionTriggerOptionField.threshold => ConfigDirtyField.actionThreshold,
-    ActionTriggerOptionField.limit => ConfigDirtyField.actionLimit,
-    ActionTriggerOptionField.conflicting => ConfigDirtyField.actionConflicting,
-    ActionTriggerOptionField.conditions => ConfigDirtyField.actionConditions,
-    ActionTriggerOptionField.inputDelay => ConfigDirtyField.actionInputDelay,
+extension ActionTriggerOptionFieldFields on ActionTriggerOptionField {
+  ActionField<Object?> get field => switch (this) {
+    ActionTriggerOptionField.triggerOn => actionTriggerOnField,
+    ActionTriggerOptionField.interval => actionIntervalField,
+    ActionTriggerOptionField.threshold => actionThresholdField,
+    ActionTriggerOptionField.limit => actionLimitField,
+    ActionTriggerOptionField.conflicting => actionConflictingField,
+    ActionTriggerOptionField.conditions => actionConditionsField,
+    ActionTriggerOptionField.inputDelay => actionInputDelayField,
   };
 }
 

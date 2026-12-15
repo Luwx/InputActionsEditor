@@ -1,16 +1,10 @@
+import 'package:edit_tree/edit_tree.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
-import 'package:input_actions_editor/domain/diff/dirty_semantics.dart';
-import 'package:input_actions_editor/domain/edit/config_edit.dart';
-import 'package:input_actions_editor/domain/edit/edit_scope.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema_extra.dart'
-    show RootConfigDirtyField;
+import 'package:input_actions_editor/domain/edit/fields.dart';
 import 'package:input_actions_editor/model/global_settings.dart';
-import 'package:input_actions_editor/projections/dirty_providers.dart';
-import 'package:input_actions_editor/projections/dirty_saved_providers.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
 import 'package:input_actions_editor/ui/common/layout/sliver_header_support.dart';
 import 'package:input_actions_editor/ui/common/section_card.dart';
@@ -29,51 +23,44 @@ class EffectSettingsScreen extends ConsumerWidget {
     final typography = context.theme.typography;
 
     final gs = config.globalSettings;
-    final savedSettings = ref.watch(savedGlobalSettingsProvider);
+    final savedSettings = ref.watchSession((s) => s.saved?.globalSettings);
     final controller = ref.read(configControllerProvider.notifier);
 
-    final generalState = ref.watch(
-      rootConfigDirtyStateProvider(RootConfigDirtyField.effectGeneral),
+    final generalState = ref.watchSession(
+      (s) => s.settingsFieldDirty(effectGeneralSection),
     );
-    final notificationsState = ref.watch(
-      rootConfigDirtyStateProvider(RootConfigDirtyField.effectNotifications),
+    final notificationsState = ref.watchSession(
+      (s) => s.settingsFieldDirty(effectNotificationsSection),
     );
-    final emergencyState = ref.watch(
-      rootConfigDirtyStateProvider(
-        RootConfigDirtyField.effectEmergencyCombination,
+    final emergencyState = ref.watchSession(
+      (s) => s.settingsFieldDirty(
+        effectEmergencyCombinationSection,
       ),
     );
 
-    void revertGlobalSettings(GlobalSettings next) => controller.add(
-      SetLens<GlobalSettings>(globalSettingsLens(), next),
-      scope: const SettingsScope(),
-    );
-    final autoreloadField = ref.settingsField(globalSettingsAutoreloadLens());
+    void revertGlobalSettings(GlobalSettings next) =>
+        controller.setSetting(globalSettingsField, next);
+    final autoreloadField = ref.settingsField(globalSettingsAutoreloadField);
     final externalVariableAccessField = ref.settingsField(
-      globalSettingsExternalVariableAccessLens(),
+      globalSettingsExternalVariableAccessField,
     );
     final mouseStrokeOverlayField = ref.settingsField(
-      globalSettingsMouseStrokeOverlayEnabledLens(),
+      globalSettingsMouseStrokeOverlayEnabledField,
     );
     final disabledOverlayValue =
         savedSettings?.mouseStrokeOverlayEnabled == false ? false : null;
     final notificationsConfigErrorField = ref.settingsField(
-      globalSettingsNotificationsConfigErrorLens(),
+      globalSettingsNotificationsConfigErrorField,
     );
     final emergencyCombinationField = ref.settingsField(
-      globalSettingsEmergencyCombinationLens(),
+      globalSettingsEmergencyCombinationField,
     );
-    final sectionStates = [
+    final screenState = [
       generalState,
       mouseStrokeOverlayField.dirty,
       notificationsState,
       emergencyState,
-    ];
-    final screenState = sectionStates.contains(DirtyMarkState.changedFromSaved)
-        ? DirtyMarkState.changedFromSaved
-        : sectionStates.contains(DirtyMarkState.newUnsaved)
-        ? DirtyMarkState.newUnsaved
-        : DirtyMarkState.clean;
+    ].combined;
 
     return ScrollbarMediaPadding(
       topInset: SliverFrostedAppBar.maxHeight,

@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart' hide Action;
 import 'package:forui/forui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/widgets/action_list/action_list_editor.dart';
-import 'package:input_actions_editor/ui/features/gestures/editor/actions/widgets/action_list/action_list_scope.dart';
-import 'package:input_actions_editor/ui/features/gestures/editor/state/edit_location_scope.dart';
 import 'package:input_actions_editor/ui/l10n/context_ext.dart';
 
 Future<void> showMenuActionsSheet(
@@ -65,12 +63,8 @@ class _MenuActionsSheet extends StatelessWidget {
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
-                child: EditLocationScope(
-                  gesture: item.action.gesture,
-                  child: ActionListScope(
-                    source: ActionSource.menuItem(item),
-                    child: const ActionListEditor(),
-                  ),
+                child: ActionListEditor(
+                  source: ActionSource.menuItem(item.itemId),
                 ),
               ),
             ),

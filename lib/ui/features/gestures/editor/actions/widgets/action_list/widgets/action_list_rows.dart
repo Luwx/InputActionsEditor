@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:edit_tree/edit_tree.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -7,8 +8,7 @@ import 'package:forui/forui.dart';
 import 'package:forui_hooks/forui_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:input_actions_editor/model/action.dart';
-import 'package:input_actions_editor/projections/dirty_providers.dart';
-import 'package:input_actions_editor/projections/reveal_providers.dart';
+import 'package:input_actions_editor/store/config_controller.dart';
 import 'package:input_actions_editor/store/edit_reveal_provider.dart';
 import 'package:input_actions_editor/ui/common/attention_flash.dart';
 import 'package:input_actions_editor/ui/common/collapsible.dart';
@@ -17,7 +17,6 @@ import 'package:input_actions_editor/ui/common/edit_shortcuts.dart';
 import 'package:input_actions_editor/ui/common/menu_shortcut_hint.dart';
 import 'package:input_actions_editor/ui/common/reveal_horizontally.dart';
 import 'package:input_actions_editor/ui/common/staggered_build.dart';
-import 'package:input_actions_editor/ui/common/tree_list/list_transitions.dart';
 import 'package:input_actions_editor/ui/common/unsaved_marker.dart';
 import 'package:input_actions_editor/ui/common/warm_up_scope.dart';
 import 'package:input_actions_editor/ui/debug/print_build.dart';
@@ -34,6 +33,7 @@ import 'package:input_actions_editor/ui/features/gestures/editor/actions/widgets
 import 'package:input_actions_editor/ui/features/gestures/editor/state/edit_location_scope.dart';
 import 'package:input_actions_editor/ui/helpers/use_value_selector.dart';
 import 'package:input_actions_editor/ui/l10n/context_ext.dart';
+import 'package:tree_list/tree_list.dart';
 
 /// How long a shut row waits after the page is on screen before it builds the
 /// editor behind its fold. Expanding a row is otherwise the frame that builds
@@ -223,9 +223,11 @@ class ActionRowCard extends HookConsumerWidget {
     final revealTicket = ref.watch(
       editRevealProvider.select((reveal) => reveal?.ticket),
     );
-    final cardRevealed = ref
-        .watch(revealedActionFieldsProvider(actionLocation))
-        .isNotEmpty;
+    final cardRevealed = ref.watch(
+      editRevealProvider.select(
+        (reveal) => reveal?.touched(actionLocation.editId) ?? false,
+      ),
+    );
 
     final card = AnimatedContainer(
       duration: Durations.medium2,
@@ -422,7 +424,9 @@ class ActionRowHeader extends HookConsumerWidget {
     final live = ref.watch(
       actionEditorProvider(actionLocation).select((vm) => vm.action),
     );
-    final isDirty = ref.watch(actionDirtyProvider(actionLocation));
+    final isDirty = ref.watchSession(
+      (s) => s.actionDirty(actionLocation).isDirty,
+    );
     final action = actionOverride ?? live;
     if (action == null) return const SizedBox.shrink();
     final meta = actionMeta(action.action, l10n);

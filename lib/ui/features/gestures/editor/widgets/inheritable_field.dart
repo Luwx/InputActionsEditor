@@ -1,7 +1,9 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/config_queries.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/domain/inheritance/group_inheritance.dart';
 import 'package:input_actions_editor/projections/inheritance_provider.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/state/edit_location_scope.dart';
@@ -20,17 +22,16 @@ class InheritableField<T> extends ConsumerWidget {
     super.key,
   });
 
-  final GestureSchemaField<T>? field;
-  final GroupSchemaField<T>? groupField;
-  final Widget Function(BuildContext context, SchemaEditableField<T> field)
-  builder;
+  final GestureField<T>? field;
+  final GroupField<T>? groupField;
+  final Widget Function(BuildContext context, EditableField<T> field) builder;
 
   /// Off for controls that mark undone edits themselves.
   final bool reveal;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final editable = ref.scopedSchemaField(
+    final editable = ref.scopedField(
       context,
       field: field,
       groupField: groupField,
@@ -75,7 +76,7 @@ class InheritableField<T> extends ConsumerWidget {
       );
     }
     if (!reveal) return child;
-    return RevealedField(field: editable.dirtyField, child: child);
+    return RevealedField(field: editable.field, child: child);
   }
 }
 
@@ -83,22 +84,24 @@ extension InheritedFieldAccess on WidgetRef {
   /// In a bulk selection, the first gesture that inherits [field] answers.
   ({InheritedProperty source, T value, GestureLocation at})? inheritedField<T>(
     BuildContext context,
-    GestureSchemaField<T> field,
+    GestureField<T> field,
   ) {
-    final property = sharedPropertyOfField[field.dirtyField];
+    final property = sharedPropertyOfField[field];
     if (property == null) return null;
     final scope = EditLocationScope.maybeOf(context);
-    final single = scope?.gesture ?? scope?.action?.gesture;
+    final single = scope?.gesture;
     for (final target in scope?.bulk ?? {?single}) {
       final source = watch(
         gestureInheritedPropertiesProvider(target),
       ).firstWhereOrNull((p) => p.property == property);
       if (source == null) continue;
-      final lens = field.lens(target);
       final read = watch(
-        effectiveConfigProvider.select(
-          (config) => lens.canGet(config) ? (lens.get(config),) : null,
-        ),
+        effectiveConfigProvider.select((config) {
+          final gesture = gestureAt(config, target);
+          return gesture != null && field.canRead(gesture)
+              ? (field.read(gesture),)
+              : null;
+        }),
       );
       if (read == null) continue;
       return (source: source, value: read.$1, at: target);

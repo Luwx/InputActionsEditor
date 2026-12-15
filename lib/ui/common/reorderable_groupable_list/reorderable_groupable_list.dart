@@ -5,11 +5,8 @@ import 'package:forui/forui.dart';
 import 'package:input_actions_editor/ui/common/drag_cursor.dart';
 import 'package:input_actions_editor/ui/common/reorderable_groupable_list/bounce_free_scroll_physics.dart';
 import 'package:input_actions_editor/ui/common/reorderable_groupable_list/shrink_compensated_sliver.dart';
-import 'package:input_actions_editor/ui/common/tree_list/auto_scroller.dart';
-import 'package:input_actions_editor/ui/common/tree_list/marquee_engine.dart';
-import 'package:input_actions_editor/ui/common/tree_list/marquee_overlay.dart';
-import 'package:input_actions_editor/ui/common/tree_list/tree_move.dart';
 import 'package:pixel_snap/widgets.dart' as ps;
+import 'package:tree_list/tree_list.dart';
 
 part 'list_state.dart';
 part 'list_segments.dart';

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
 import 'package:input_actions_editor/ui/common/label_with_tooltip.dart';
 import 'package:input_actions_editor/ui/common/unsaved_marker.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/widgets/value_string_text_field.dart';
@@ -20,24 +20,24 @@ class EditorActivateWindow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final schemaField = ref.actionSchemaField(context, actionWindowIdField);
+    final field = ref.actionField(context, actionWindowIdField);
     final knownWindowIdVariables = {
       for (final group in kWindowIdVariableGroups)
         for (final variable in group.variables) variable.name,
     };
     return RevealedField(
-      field: ConfigDirtyField.actionWindowId,
+      field: actionWindowIdField,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
             child: ValueStringTextField(
-              value: schemaField.text,
-              onChanged: schemaField.onTextChanged,
+              value: field.text,
+              onChanged: field.onTextChanged,
               knownVariables: knownWindowIdVariables,
               label: UnsavedLabel(
-                state: schemaField.dirty,
-                onRevert: schemaField.onRevert,
+                state: field.dirty,
+                onRevert: field.onRevert,
                 child: LabelWithTooltip(
                   label: l10n.actionActivateWindowLabel,
                   tooltipContent: const ActionActivateWindowTooltip(),
@@ -57,7 +57,7 @@ class EditorActivateWindow extends ConsumerWidget {
                     Text(l10n.actionActivateWindowVariablePickerTooltip),
                 child: FButton.icon(
                   onPress: () async {
-                    final current = schemaField.value.trim();
+                    final current = field.value.trim();
                     final picked = await showVariablePicker(
                       context,
                       currentVariable: current.startsWith(r'$')
@@ -66,7 +66,7 @@ class EditorActivateWindow extends ConsumerWidget {
                       groups: kWindowIdVariableGroups,
                     );
                     if (picked == null) return;
-                    schemaField.onTextChanged(
+                    field.onTextChanged(
                       TextEditingValue(text: '\$${picked.name}'),
                     );
                   },

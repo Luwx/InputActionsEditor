@@ -10,15 +10,15 @@ import 'package:input_actions_editor/app_state/app_router.dart';
 import 'package:input_actions_editor/app_state/navigation/app_destination.dart';
 import 'package:input_actions_editor/app_state/navigation/nav_controller.dart';
 import 'package:input_actions_editor/data/config_decoder.dart';
-import 'package:input_actions_editor/domain/edit/edit_scope.dart';
+import 'package:input_actions_editor/domain/edit/config_queries.dart';
 import 'package:input_actions_editor/domain/edit/edits/gesture_edits.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/domain/inheritance/group_inheritance.dart';
 import 'package:input_actions_editor/l10n/app_localizations.dart';
 import 'package:input_actions_editor/model/condition.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
 import 'package:input_actions_editor/services/kicon_service.dart';
@@ -46,21 +46,23 @@ Config _listConfig({
 }) {
   final nodes = [
     for (final name in names)
-      GestureNode.leaf(PressGesture(common: TriggerCommon(name: name))),
+      GestureEntry.single(PressGesture(common: TriggerCommon(name: name))),
   ];
   if (groupAt != null) {
     nodes.insert(
       groupAt,
-      GestureGroupNode(
+      GestureGroup(
         name: 'Holder',
         children: [
           for (var i = 0; i < groupSize; i++)
-            GestureNode.leaf(PressGesture(common: TriggerCommon(name: 'H$i'))),
+            GestureEntry.single(
+              PressGesture(common: TriggerCommon(name: 'H$i')),
+            ),
         ],
       ),
     );
   }
-  return Config(mouseNodes: nodes);
+  return Config(mouseEntries: nodes);
 }
 
 /// Reordering is only offered on a single-device list, so the test pins the
@@ -187,9 +189,7 @@ void _reveal(WidgetTester tester, int index) {
       .show(
         EditReveal(
           gesture: gestureLocationAt(draft, DeviceType.mouse, index),
-          before: draft,
-          after: draft,
-          ticket: 0,
+          changes: const {},
         ),
       );
 }
@@ -219,11 +219,13 @@ void main() {
       operator: ConditionOperator.equals,
       value: ConditionValue.text(value),
     );
-    GestureNode group(String name, Condition conditions) => GestureGroupNode(
+    GestureEntry group(String name, Condition conditions) => GestureGroup(
       name: name,
       conditions: conditions,
       children: [
-        GestureNode.leaf(PressGesture(common: TriggerCommon(name: '$name 1'))),
+        GestureEntry.single(
+          PressGesture(common: TriggerCommon(name: '$name 1')),
+        ),
       ],
     );
     const iconPath =
@@ -232,7 +234,7 @@ void main() {
     await _pumpList(
       tester,
       config: Config(
-        mouseNodes: [
+        mouseEntries: [
           group(
             'Browser',
             ConditionGroup(children: [windowClass('firefox')]),
@@ -265,20 +267,20 @@ void main() {
   });
 
   testWidgets('a row after a subgroup is separated from it', (tester) async {
-    GestureNode leaf(String name) =>
-        GestureNode.leaf(PressGesture(common: TriggerCommon(name: name)));
+    GestureEntry leaf(String name) =>
+        GestureEntry.single(PressGesture(common: TriggerCommon(name: name)));
     await _pumpList(
       tester,
       config: Config(
-        mouseNodes: [
-          GestureGroupNode(
+        mouseEntries: [
+          GestureGroup(
             name: 'Outer',
             children: [
-              GestureGroupNode(name: 'Inner', children: [leaf('Nested')]),
+              GestureGroup(name: 'Inner', children: [leaf('Nested')]),
               leaf('After'),
             ],
           ),
-          GestureGroupNode(name: 'Plain', children: [leaf('Lead')]),
+          GestureGroup(name: 'Plain', children: [leaf('Lead')]),
         ],
       ),
     );
@@ -459,9 +461,9 @@ mouse:
         name: Tap
 ''');
 
-    GestureGroupNode groupOf(WidgetTester tester) =>
-        withInheritedValues(_draftOf(tester)).mouseNodes.first
-            as GestureGroupNode;
+    GestureGroup groupOf(WidgetTester tester) =>
+        withInheritedValues(_draftOf(tester)).mouseEntries.first
+            as GestureGroup;
 
     testWidgets('a gesture row shows the button its group hands down', (
       tester,
@@ -1087,12 +1089,11 @@ mouse:
     final location = gestureLocationAt(draft(), DeviceType.mouse, 1)!;
     container
         .read(configControllerProvider.notifier)
-        .add(
-          UpdateGestureCommon(
+        .edit(
+          (tree) => tree.updateCommon(
             location,
             (common) => common.copyWith(threshold: '42'),
           ),
-          scope: const GesturesScope(),
         );
     await tester.pumpAndSettle();
 

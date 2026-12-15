@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
 import 'package:input_actions_editor/data/config_decoder.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/config_queries.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/model/finger_range.dart';
 import 'package:input_actions_editor/projections/conflict_provider.dart';

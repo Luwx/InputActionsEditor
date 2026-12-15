@@ -1,6 +1,6 @@
+import 'package:edit_tree/edit_tree.dart';
 import 'package:flutter/material.dart';
 import 'package:forui/forui.dart';
-import 'package:input_actions_editor/domain/diff/dirty_semantics.dart';
 import 'package:input_actions_editor/ui/common/extensions.dart';
 
 const Color kUnsavedMarkerColor = Color(0xFFF59E0B);

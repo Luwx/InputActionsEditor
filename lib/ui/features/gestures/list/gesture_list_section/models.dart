@@ -85,9 +85,8 @@ final class _GestureRowItem extends _FlatItem {
 
   /// Stable in-memory identity of the gesture ([TriggerCommon.editId]).
   /// Survives reorders/index shifts, so the delete-out animation keeps
-  /// collapsing the right row while the config index churns. Null only for
-  /// gestures parsed before [assignEditIds] ran, which never happens for live
-  /// config.
+  /// collapsing the right row while the config index churns. Null only for a
+  /// config that never went through the editing document.
   final int? editId;
 
   /// EditId of the directly containing group, null at the root.

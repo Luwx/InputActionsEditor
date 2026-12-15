@@ -4,8 +4,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:forui/forui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
-import 'package:input_actions_editor/domain/edit/schema/lens.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
+import 'package:input_actions_editor/model/gesture.dart';
 import 'package:input_actions_editor/ui/common/app_tooltip.dart';
 import 'package:input_actions_editor/ui/common/unsaved_marker.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/state/edit_location_scope.dart';
@@ -25,15 +25,13 @@ class RawTriggerOption extends HookConsumerWidget {
     final deleteLabel = context.l10n.actionDelete;
     final field = ref.gestureField(
       context,
-      (location) => gestureExtraLens(location).then(
-        LensPart<Map<String, Object?>, Object?>(
-          name: option,
-          get: (extra) => extra[option],
-          set: (extra, value) => {...extra, option: value},
-          canGet: (extra) => extra.containsKey(option),
+      Field<Gesture, Object?>(
+        get: (g) => g.common.extra[option],
+        set: (g, value) => g.withCommon(
+          g.common.copyWith(extra: {...g.common.extra, option: value}),
         ),
+        test: (g) => g.common.extra.containsKey(option),
       ),
-      fallbackValue: () => null,
     );
     final originalValue = useMemoized(() => field.value);
     final value = field.value;

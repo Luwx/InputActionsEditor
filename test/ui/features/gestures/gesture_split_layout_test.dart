@@ -6,7 +6,7 @@ import 'package:input_actions_editor/app_state/app/app_state_provider.dart';
 import 'package:input_actions_editor/data/config_decoder.dart';
 import 'package:input_actions_editor/l10n/app_localizations.dart';
 import 'package:input_actions_editor/model/config.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
@@ -22,8 +22,8 @@ import '../../../helpers/seeded_config_controller.dart';
 const _storedWidth = 600.0;
 
 const _config = Config(
-  mouseNodes: [
-    GestureNode.leaf(
+  mouseEntries: [
+    GestureEntry.single(
       PressGesture(common: TriggerCommon(name: 'First')),
     ),
   ],

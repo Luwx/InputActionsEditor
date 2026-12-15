@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:forui/forui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/ui/common/unsaved_marker.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/state/action_editor_notifier.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/widgets/action_list/add_action_scope.dart';
@@ -80,7 +80,7 @@ class ActionListHeader extends ConsumerWidget {
                     .read(actionListEditorProvider(source).notifier)
                     .revert(),
           child: Text(
-            source.menuItem == null
+            source is! MenuItemActions
                 ? context.l10n.actionsTitle
                 : context.l10n.actionGroupSummary(count),
             style: titleStyle,

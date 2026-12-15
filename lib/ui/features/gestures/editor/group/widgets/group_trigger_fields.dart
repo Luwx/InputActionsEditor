@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:forui/forui.dart';
 import 'package:input_actions_editor/model/enums.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/group/group_offers.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/trigger/sections/instant_field.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/widgets/finger_count_field.dart';
@@ -16,7 +16,7 @@ class GroupTriggerFields extends StatelessWidget {
   });
 
   final DeviceType device;
-  final GestureGroupNode group;
+  final GestureGroup group;
 
   @override
   Widget build(BuildContext context) {

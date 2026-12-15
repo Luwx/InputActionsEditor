@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart'
-    show GestureGroupLocation, GestureLocation;
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/domain/inheritance/group_inheritance.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/store/config_controller.dart';

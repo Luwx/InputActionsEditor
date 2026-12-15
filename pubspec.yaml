@@ -3,12 +3,22 @@ description: "Input Actions configurator for managing shortcuts and input bindin
 
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 0.9.6+33
+version: 0.9.7+34
 
 environment:
   sdk: ^3.11.5
 
+workspace:
+  - packages/edit_tree
+  - packages/mini_router
+  - packages/tree_list
+  - packages/tree_table
+
 dependencies:
+  edit_tree: ^0.1.0
+  mini_router: ^0.1.0
+  tree_list: ^0.1.0
+  tree_table: ^0.1.0
   flutter:
     sdk: flutter
   flutter_localizations:
@@ -54,14 +64,6 @@ dependencies:
   window_manager: ^0.5.1
   equatable: ^2.0.8
   meta: ^1.18.0
-  edit_schema_generator:
-    git:
-      url: https://github.com/Luwx/dart_generators
-      path: edit_schema_generator
-  meta_generator:
-    git:
-      url: https://github.com/Luwx/dart_generators
-      path: meta_generator
   flutter_hooks: ^0.21.3+1
   hooks_riverpod: ^3.3.1
   forui_hooks: ^0.25.0

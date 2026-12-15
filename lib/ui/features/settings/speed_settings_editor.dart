@@ -2,61 +2,33 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema_extra.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/model/speed_settings.dart';
-import 'package:input_actions_editor/projections/dirty_providers.dart';
+import 'package:input_actions_editor/store/config_controller.dart';
 import 'package:input_actions_editor/ui/common/unsaved_marker.dart';
 import 'package:input_actions_editor/ui/helpers/editable_field.dart';
 import 'package:input_actions_editor/ui/l10n/context_ext.dart';
 
 class SpeedSettingsEditor extends ConsumerWidget {
-  const SpeedSettingsEditor({
-    required this.device,
-    required this.settings,
-    super.key,
-  });
+  const SpeedSettingsEditor({required this.device, super.key});
 
   final DeviceType device;
-  final SpeedSettings? settings;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final s = settings ?? const SpeedSettings();
-    final sectionState = ref.watch(
-      rootConfigDirtyStateProvider(switch (device) {
-        DeviceType.mouse => RootConfigDirtyField.mouseSpeed,
-        DeviceType.touchpad => RootConfigDirtyField.touchpadSpeed,
-        DeviceType.touchscreen => RootConfigDirtyField.touchscreenSpeed,
-        _ => RootConfigDirtyField.mouseSpeed,
-      }),
+    final sectionState = ref.watchSession(
+      (s) => s.settingsFieldDirty(speedSection(device)),
     );
-    final sectionField = ref.settingsField(
-      speedSettingsLens(device),
-      fallbackValue: () => s,
-    );
-    final eventsField = ref.settingsField(
-      speedEventsLens(device),
-      fallbackValue: () => s.events,
-    );
-    final swipeThresholdField = ref.settingsField(
-      speedSwipeThresholdLens(device),
-      fallbackValue: () => s.swipeThreshold,
-    );
-    final pinchInThresholdField = ref.settingsField(
-      speedPinchInThresholdLens(device),
-      fallbackValue: () => s.pinchInThreshold,
-    );
-    final pinchOutThresholdField = ref.settingsField(
-      speedPinchOutThresholdLens(device),
-      fallbackValue: () => s.pinchOutThreshold,
-    );
-    final rotateThresholdField = ref.settingsField(
-      speedRotateThresholdLens(device),
-      fallbackValue: () => s.rotateThreshold,
-    );
+    final sectionField = ref.settingsField(speedSettingsField(device));
+    EditableField<T> field<T>(Field<SpeedSettings, T> speed) =>
+        ref.settingsField(speedField(device, speed));
+    final eventsField = field(speedEvents);
+    final swipeThresholdField = field(speedSwipeThreshold);
+    final pinchInThresholdField = field(speedPinchInThreshold);
+    final pinchOutThresholdField = field(speedPinchOutThreshold);
+    final rotateThresholdField = field(speedRotateThreshold);
     final multiTouch = device != DeviceType.mouse;
 
     return Center(

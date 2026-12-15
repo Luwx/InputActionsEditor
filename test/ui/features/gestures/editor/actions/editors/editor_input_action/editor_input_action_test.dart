@@ -4,11 +4,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/model/action.dart';
 import 'package:input_actions_editor/model/config.dart';
-import 'package:input_actions_editor/model/enums.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
@@ -25,17 +25,13 @@ import '../../../../../../../helpers/themed_app.dart';
 const _gestureEditId = 9001;
 const _actionEditId = 9101;
 
-const _gesture = GestureLocation(
-  device: DeviceType.mouse,
-  editId: _gestureEditId,
-);
-const _action = ActionLocation(gesture: _gesture, editId: _actionEditId);
+const _action = ActionLocation(editId: _actionEditId);
 
 late InputAction _seed;
 
 final _config = Config(
-  mouseNodes: [
-    GestureNode.leaf(
+  mouseEntries: [
+    GestureEntry.single(
       PressGesture(
         common: TriggerCommon(
           editId: _gestureEditId,
@@ -49,8 +45,8 @@ final _config = Config(
 );
 
 const _undoConfig = Config(
-  mouseNodes: [
-    GestureNode.leaf(
+  mouseEntries: [
+    GestureEntry.single(
       PressGesture(
         common: TriggerCommon(
           editId: _gestureEditId,
@@ -78,10 +74,7 @@ const _undoConfig = Config(
 void main() {
   group('editing', () {
     InputAction actionOf(ProviderContainer container) =>
-        actionAt(
-              container.read(configControllerProvider).requireValue.draft,
-              _action,
-            )!.action
+        container.read(configSessionProvider).action(_action)!.action
             as InputAction;
 
     Future<ProviderContainer> pump(WidgetTester tester, Widget child) async {
@@ -212,11 +205,7 @@ void main() {
   group('undo', () {
     setUpAll(loadAppFonts);
 
-    const gesture = GestureLocation(
-      device: DeviceType.mouse,
-      editId: _gestureEditId,
-    );
-    const action = ActionLocation(gesture: gesture, editId: _actionEditId);
+    const action = ActionLocation(editId: _actionEditId);
 
     Finder sequenceField() => find.descendant(
       of: find.byType(KeySequenceTextField),
@@ -261,8 +250,10 @@ void main() {
     }
 
     List<InputToken> tokensOf(ProviderContainer container) =>
-        actionInputEntriesLens(action)
-            .get(container.read(configControllerProvider).requireValue.draft)
+        actionInputEntriesField
+            .read(
+              container.read(configSessionProvider).action(action)!,
+            )
             .first
             .tokens;
 

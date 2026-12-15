@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:forui/forui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
 import 'package:input_actions_editor/ui/common/label_with_tooltip.dart';
 import 'package:input_actions_editor/ui/common/unsaved_marker.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/state/edit_location_scope.dart';
@@ -17,21 +17,21 @@ class EditorCommand extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final schemaField = ref.actionSchemaField(context, actionCommandField);
+    final field = ref.actionField(context, actionCommandField);
     final controller = useSyncedTextController(
-      schemaField.text,
-      schemaField.onTextChanged,
+      field.text,
+      field.onTextChanged,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         RevealedField(
-          field: ConfigDirtyField.actionCommand,
+          field: actionCommandField,
           child: FTextField(
             control: FTextFieldControl.managed(controller: controller),
             label: UnsavedLabel(
-              state: schemaField.dirty,
-              onRevert: schemaField.onRevert,
+              state: field.dirty,
+              onRevert: field.onRevert,
               child: LabelWithTooltip(
                 label: l10n.actionCommandLabel,
                 tooltip: l10n.actionCommandTooltip,
@@ -50,9 +50,9 @@ class EditorCommand extends HookConsumerWidget {
         const SizedBox(height: 8),
         Builder(
           builder: (context) {
-            final field = ref.actionSchemaField(context, actionWaitField);
+            final field = ref.actionField(context, actionWaitField);
             return RevealedField(
-              field: ConfigDirtyField.actionWait,
+              field: actionWaitField,
               child: FCheckbox(
                 value: field.value,
                 onChange: field.onChanged,

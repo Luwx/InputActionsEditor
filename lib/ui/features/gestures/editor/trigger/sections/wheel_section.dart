@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/ui/common/label_with_tooltip.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/state/edit_location_scope.dart';
@@ -40,11 +40,11 @@ class WheelSection extends ConsumerWidget {
     final l10n = context.l10n;
     final directionField = ref.gestureField(
       context,
-      wheelDirectionLens,
-      fallbackValue: () => WheelDirection.any,
+      wheelDirectionField,
+      fallback: () => WheelDirection.any,
     );
     return RevealedField(
-      field: ConfigDirtyField.wheelDirection,
+      field: wheelDirectionField,
       child: SizedBox(
         width: 220,
         child: FSelect<WheelDirection>.rich(

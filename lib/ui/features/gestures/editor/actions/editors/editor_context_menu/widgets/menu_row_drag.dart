@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:forui/forui.dart';
-import 'package:input_actions_editor/ui/common/tree_list/tree_move.dart';
+import 'package:tree_list/tree_list.dart';
 
 typedef MenuMoveResolver =
     TreeMove<int>? Function(int dragged, TreeMoveTarget<int> target);

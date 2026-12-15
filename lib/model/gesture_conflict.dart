@@ -1,7 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
-
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart'
-    show GestureLocation;
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/model/keyboard_gesture.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/pointer_gesture.dart';

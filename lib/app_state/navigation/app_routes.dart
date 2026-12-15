@@ -14,10 +14,10 @@ import 'package:input_actions_editor/ui/features/settings/device_config_editor.d
 import 'package:input_actions_editor/ui/features/settings/device_rules_editor.dart';
 import 'package:input_actions_editor/ui/features/settings/effect_settings_screen.dart';
 import 'package:input_actions_editor/ui/features/settings/state/device_settings_section_provider.dart';
-import 'package:input_actions_editor/ui/mini_router/mini_router.dart';
 import 'package:input_actions_editor/ui/shell/document_shortcuts.dart';
 import 'package:input_actions_editor/ui/shell/main_shell.dart';
 import 'package:input_actions_editor/ui/shell/settings_shell.dart';
+import 'package:mini_router/mini_router.dart';
 
 final appRouterDelegateProvider = Provider<MiniRouterDelegate<AppDestination>>((
   ref,

@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:forui/forui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/domain/edit/config_queries.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/projections/inheritance_provider.dart';
-import 'package:input_actions_editor/projections/reveal_providers.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
 import 'package:input_actions_editor/store/edit_reveal_provider.dart';
 import 'package:input_actions_editor/ui/common/card_footer.dart';
@@ -72,19 +73,19 @@ class GroupSettingsView extends HookConsumerWidget {
         foldedSpeed != null ||
         foldedLockPointer != null;
 
-    final revealed = ref.watch(revealedGroupFieldsProvider(location));
+    final reveal = ref.watch(editRevealProvider);
     useEffect(() {
-      if (accordionFields.any(
-            (field) => revealed.contains(field.groupDirtyField),
-          ) ||
-          (foldedSpeed != null &&
-              revealed.contains(ConfigDirtyField.gestureGroupSpeed)) ||
+      if (reveal == null || reveal.group != location) return null;
+      bool changed(GroupField<Object?> field) =>
+          reveal.changed(location.editId, [field]);
+      if (accordionFields.any((field) => changed(field.groupField)) ||
+          (foldedSpeed != null && changed(gestureGroupSpeedField)) ||
           (foldedLockPointer != null &&
-              revealed.contains(ConfigDirtyField.gestureGroupLockPointer))) {
+              changed(gestureGroupLockPointerField))) {
         optionsExpanded.value = true;
       }
       return null;
-    }, [revealed]);
+    }, [reveal]);
 
     final body = SectionCard(
       color: colors.card.withValues(alpha: 0.55),
@@ -181,5 +182,5 @@ class GroupSettingsView extends HookConsumerWidget {
     );
   }
 
-  static int _gestureCount(GestureGroupNode group) => group.gestures.length;
+  static int _gestureCount(GestureGroup group) => group.gestures.length;
 }

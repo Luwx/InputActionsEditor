@@ -3,11 +3,11 @@ import 'package:forui/forui.dart';
 import 'package:input_actions_editor/domain/inheritance/group_inheritance.dart';
 import 'package:input_actions_editor/model/condition.dart';
 import 'package:input_actions_editor/ui/common/app_tooltip.dart';
-import 'package:input_actions_editor/ui/common/tree_table/tree_table.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/conditions/catalog/variable_catalog.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/conditions/widgets/condition_nodes.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/conditions/widgets/mode_selector.dart';
 import 'package:input_actions_editor/ui/l10n/context_ext.dart';
+import 'package:tree_table/tree_table.dart';
 
 /// Read-only branch holding the conditions one ancestor group contributes.
 ///

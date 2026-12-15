@@ -3,20 +3,21 @@
 
 import 'dart:io';
 
+import 'package:edit_tree/edit_tree.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:input_actions_editor/data/config_decoder.dart';
-import 'package:input_actions_editor/domain/diff/dirty_semantics.dart';
-import 'package:input_actions_editor/domain/edit/config_edit.dart';
+import 'package:input_actions_editor/domain/edit/config_queries.dart';
 import 'package:input_actions_editor/domain/edit/edit_scope.dart';
-import 'package:input_actions_editor/domain/edit/edits/device_rule_edits.dart';
 import 'package:input_actions_editor/domain/edit/edits/gesture_edits.dart';
 import 'package:input_actions_editor/domain/edit/edits/group_edits.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/device_rule.dart';
 import 'package:input_actions_editor/model/enums.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/speed_settings.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
@@ -26,8 +27,42 @@ import '../helpers/config_fixtures.dart';
 import '../helpers/fake_config_repository.dart';
 import '../helpers/seeded_config_controller.dart';
 
-SetLens<List<String>?> _setEmergency(List<String> keys) =>
-    SetLens<List<String>?>(globalSettingsEmergencyCombinationLens(), keys);
+extension on ConfigController {
+  void setEmergency(List<String> keys) =>
+      setSetting(globalSettingsEmergencyCombinationField, keys);
+
+  void setMouseSpeed(SpeedSettings? speed) =>
+      setSetting(speedSettingsField(DeviceType.mouse), speed);
+
+  void addRule(DeviceRule rule) => edit(
+    (tree) => tree.root.settings.update(
+      (c) => c.copyWith(deviceRules: [...c.deviceRules, rule]),
+    ),
+  );
+
+  void addMouseGesture(Gesture gesture) =>
+      edit((tree) => tree.addGesture(DeviceType.mouse, gesture));
+
+  void updateCommon(
+    GestureLocation location,
+    TriggerCommon Function(TriggerCommon) update,
+  ) => edit((tree) => tree.updateCommon(location, update));
+
+  /// Folds with the next update of the same gesture.
+  void setThreshold(GestureLocation location, String value) => edit(
+    (tree) => tree.updateCommon(
+      location,
+      (common) => common.copyWith(threshold: value),
+    ),
+    slot: location,
+  );
+
+  void setThresholdField(GestureLocation location, String value) => setField(
+    (tree) => tree.gesture(location)?.data,
+    gestureThresholdField,
+    value,
+  );
+}
 
 void main() {
   group('isDirty', () {
@@ -40,7 +75,7 @@ void main() {
     test('becomes dirty after an edit', () async {
       final c = seededContainer(const Config());
       await c.read(configControllerProvider.future);
-      notifierOf(c).add(AddGesture(DeviceType.mouse, mouse1));
+      notifierOf(c).addMouseGesture(mouse1);
       expect(sessionOf(c).isDirty, isTrue);
     });
 
@@ -56,7 +91,7 @@ void main() {
       final c = seededContainer(const Config());
       final notifier = notifierOf(c);
       if (c.read(configControllerProvider).isLoading) {
-        notifier.add(AddGesture(DeviceType.mouse, mouse1)); // must not throw
+        notifier.addMouseGesture(mouse1); // must not throw
       }
     });
   });
@@ -65,7 +100,7 @@ void main() {
     test('routes an event onto the emitted config', () async {
       final c = seededContainer(const Config());
       await c.read(configControllerProvider.future);
-      notifierOf(c).add(AddDeviceRule(rule1));
+      notifierOf(c).addRule(rule1);
       expect(configOf(c).deviceRules.single.properties.grab, isTrue);
     });
   });
@@ -74,11 +109,7 @@ void main() {
     test('add records, and scoped undo/redo restores', () async {
       final c = seededContainer(const Config());
       await c.read(configControllerProvider.future);
-      final notifier = notifierOf(c)
-        ..add(
-          SetLens<SpeedSettings?>(mouseSpeedLens, speed1),
-          scope: const SettingsScope(),
-        );
+      final notifier = notifierOf(c)..setMouseSpeed(speed1);
 
       expect(configOf(c).mouseSpeed?.events, 4);
       expect(notifier.canUndo(scope: const SettingsScope()), isTrue);
@@ -103,21 +134,21 @@ mouse:
 '''),
       );
       await c.read(configControllerProvider.future);
-      final group = sessionOf(c).draft.mouseNodes.single as GestureGroupNode;
+      final group = sessionOf(c).draft.mouseEntries.single as GestureGroup;
       List<MouseButtonValue> own() =>
           sessionOf(c).draft.mouseGestures.single.common.mouseButtons;
 
-      notifierOf(c).add(
-        SetLens(
-          gestureGroupMouseButtonsLens(
-            GestureGroupLocation(
-              device: DeviceType.mouse,
-              editId: group.editId!,
-            ),
-          ),
-          [MouseButtonValue.right],
-        ),
-        scope: const GesturesScope(),
+      notifierOf(c).setField(
+        (tree) => tree
+            .group(
+              GestureGroupLocation(
+                device: DeviceType.mouse,
+                editId: group.editId!,
+              ),
+            )
+            ?.data,
+        gestureGroupMouseButtonsField,
+        [MouseButtonValue.right],
       );
       expect(own(), isEmpty);
 
@@ -128,11 +159,13 @@ mouse:
     test('revert dispatches a saved-value edit', () async {
       final c = seededContainer(const Config(mouseSpeed: speed1));
       await c.read(configControllerProvider.future);
-      final notifier = notifierOf(c)
-        ..add(SetLens<SpeedSettings?>(mouseSpeedLens, speed2));
+      final notifier = notifierOf(c)..setMouseSpeed(speed2);
       expect(configOf(c).mouseSpeed?.events, 8);
 
-      notifier.revert(mouseSpeedLens);
+      notifier.revertField(
+        (tree) => tree.root.settings,
+        speedSettingsField(DeviceType.mouse),
+      );
       expect(configOf(c).mouseSpeed?.events, 4);
 
       notifier.undo();
@@ -142,7 +175,7 @@ mouse:
 
   group('settings / gestures partition', () {
     const seed = Config(
-      mouseNodes: [GestureNode.leaf(mouse1)],
+      mouseEntries: [GestureEntry.single(mouse1)],
       mouseSpeed: speed1,
     );
 
@@ -153,7 +186,7 @@ mouse:
 
     test('a settings edit marks only the settings slice dirty', () async {
       final c = seededContainer(seed);
-      (await ready(c)).add(SetLens<SpeedSettings?>(mouseSpeedLens, speed2));
+      (await ready(c)).setMouseSpeed(speed2);
       expect(sessionOf(c).settingsDirty.isDirty, isTrue);
       expect(sessionOf(c).gesturesDirty.isDirty, isFalse);
       expect(sessionOf(c).isDirty, isTrue);
@@ -161,19 +194,18 @@ mouse:
 
     test('a gesture edit marks only the gesture slice dirty', () async {
       final c = seededContainer(seed);
-      (await ready(c)).add(
-        UpdateGestureCommon(
-          at(configOf(c), DeviceType.mouse, 0),
-          rename('renamed'),
-        ),
-      );
+      (await ready(
+        c,
+      )).updateCommon(at(configOf(c), DeviceType.mouse, 0), rename('renamed'));
       expect(sessionOf(c).gesturesDirty.isDirty, isTrue);
       expect(sessionOf(c).settingsDirty.isDirty, isFalse);
     });
 
     test('gesture groups count as gesture data, not settings', () async {
       final c = seededContainer(seed);
-      (await ready(c)).add(AddGestureGroup(DeviceType.mouse, group1));
+      (await ready(
+        c,
+      )).edit((tree) => tree.addGroup(DeviceType.mouse, group1));
       expect(sessionOf(c).gesturesDirty.isDirty, isTrue);
       expect(sessionOf(c).settingsDirty.isDirty, isFalse);
     });
@@ -181,13 +213,8 @@ mouse:
     test('discardSettings reverts settings but keeps gesture edits', () async {
       final c = seededContainer(seed);
       (await ready(c))
-        ..add(SetLens<SpeedSettings?>(mouseSpeedLens, speed2))
-        ..add(
-          UpdateGestureCommon(
-            at(configOf(c), DeviceType.mouse, 0),
-            rename('renamed'),
-          ),
-        )
+        ..setMouseSpeed(speed2)
+        ..updateCommon(at(configOf(c), DeviceType.mouse, 0), rename('renamed'))
         ..discardSettings();
 
       expect(configOf(c).mouseSpeed?.events, 4); // settings restored
@@ -199,13 +226,8 @@ mouse:
     test('discardGestures reverts gestures but keeps settings edits', () async {
       final c = seededContainer(seed);
       (await ready(c))
-        ..add(SetLens<SpeedSettings?>(mouseSpeedLens, speed2))
-        ..add(
-          UpdateGestureCommon(
-            at(configOf(c), DeviceType.mouse, 0),
-            rename('renamed'),
-          ),
-        )
+        ..setMouseSpeed(speed2)
+        ..updateCommon(at(configOf(c), DeviceType.mouse, 0), rename('renamed'))
         ..discardGestures();
 
       expect(configOf(c).mouseGestures.single.common.name, 'm1'); // restored
@@ -235,7 +257,7 @@ mouse:
 
     test('a failed write reports itself and keeps the draft dirty', () async {
       repository.failWrite = const FileSystemException('read-only file');
-      controller().add(_setEmergency(['ctrl', 'alt', 'delete']));
+      controller().setEmergency(['ctrl', 'alt', 'delete']);
 
       expect(await controller().save(), isFalse);
       expect(session().isDirty, isTrue);
@@ -254,7 +276,7 @@ mouse:
     test('saving writes once and does not read the file back', () async {
       final loadsAfterStartup = repository.loads;
 
-      controller().add(_setEmergency(['ctrl', 'alt', 'delete']));
+      controller().setEmergency(['ctrl', 'alt', 'delete']);
       expect(session().isDirty, isTrue);
 
       await controller().save();
@@ -268,11 +290,11 @@ mouse:
     });
 
     test('the written text becomes the merge base for the next save', () async {
-      controller().add(_setEmergency(['ctrl', 'alt', 'delete']));
+      controller().setEmergency(['ctrl', 'alt', 'delete']);
       await controller().save();
       final afterFirst = repository.text;
 
-      controller().add(_setEmergency(['meta', 'escape']));
+      controller().setEmergency(['meta', 'escape']);
       await controller().save();
 
       expect(repository.mergeBases.last, afterFirst);
@@ -291,11 +313,11 @@ mouse:
     test(
       'the saved baseline matches what a reader of the file would see',
       () async {
-        controller().add(_setEmergency(['ctrl', 'alt', 'delete']));
+        controller().setEmergency(['ctrl', 'alt', 'delete']);
         await controller().save();
 
         final saved = session().saved!;
-        final fromDisk = preserveEditIds(
+        final fromDisk = preserveNodeIds(
           from: saved,
           to: decodeConfig(repository.text),
         );
@@ -304,7 +326,7 @@ mouse:
     );
 
     test('undo still reaches edits made before the save', () async {
-      controller().add(_setEmergency(['ctrl', 'alt', 'delete']));
+      controller().setEmergency(['ctrl', 'alt', 'delete']);
       await controller().save();
 
       controller().undo();
@@ -347,18 +369,10 @@ mouse:
     GestureLocation gestureLocation() =>
         gestureLocationAt(session().draft, DeviceType.mouse, 0)!;
 
-    SetLens<String?> editGesture(String threshold) => SetLens<String?>(
-      gestureThresholdLens(gestureLocation()),
-      threshold,
-    );
-
-    SetLens<List<String>?> editSettings(List<String> keys) =>
-        SetLens<List<String>?>(globalSettingsEmergencyCombinationLens(), keys);
-
     test('committing settings leaves gesture edits unsaved', () async {
       controller()
-        ..add(editGesture('42'), scope: const GesturesScope())
-        ..add(editSettings(['ctrl', 'alt']), scope: const SettingsScope());
+        ..setThresholdField(gestureLocation(), '42')
+        ..setEmergency(['ctrl', 'alt']);
 
       await controller().saveSettings();
 
@@ -373,8 +387,8 @@ mouse:
 
     test('discarding settings leaves gesture edits alone', () async {
       controller()
-        ..add(editGesture('42'), scope: const GesturesScope())
-        ..add(editSettings(['ctrl', 'alt']), scope: const SettingsScope())
+        ..setThresholdField(gestureLocation(), '42')
+        ..setEmergency(['ctrl', 'alt'])
         ..discardSettings();
 
       expect(session().draft.globalSettings.emergencyCombination, isNull);
@@ -383,8 +397,8 @@ mouse:
 
     test('undo in the settings scope never reaches a gesture edit', () async {
       controller()
-        ..add(editSettings(['ctrl', 'alt']), scope: const SettingsScope())
-        ..add(editGesture('42'), scope: const GesturesScope())
+        ..setEmergency(['ctrl', 'alt'])
+        ..setThresholdField(gestureLocation(), '42')
         ..undo(scope: const SettingsScope());
 
       expect(session().draft.mouseGestures[0].common.threshold, '42');
@@ -420,17 +434,15 @@ mouse:
       )!;
 
       const seed = Config(
-        mouseNodes: [
-          GestureNode.leaf(PressGesture(common: TriggerCommon(threshold: '1'))),
-          GestureNode.leaf(PressGesture(common: TriggerCommon(threshold: '2'))),
+        mouseEntries: [
+          GestureEntry.single(
+            PressGesture(common: TriggerCommon(threshold: '1')),
+          ),
+          GestureEntry.single(
+            PressGesture(common: TriggerCommon(threshold: '2')),
+          ),
         ],
       );
-
-      UpdateGestureCommon setThreshold(GestureLocation loc, String value) =>
-          UpdateGestureCommon(
-            loc,
-            (common) => common.copyWith(threshold: value),
-          );
 
       test('scoped undo restores and redo reapplies a gesture edit', () async {
         final c = makeContainer(seed);
@@ -439,7 +451,7 @@ mouse:
           ..coalesceEnabled = false;
         final loc = locAt(c, 0);
 
-        notifier.add(setThreshold(loc, '99'), scope: const GesturesScope());
+        notifier.setThreshold(loc, '99');
         expect(thresholdAt(c, 0), '99');
 
         notifier.undo(scope: const GesturesScope());
@@ -449,19 +461,13 @@ mouse:
         expect(thresholdAt(c, 0), '99');
       });
 
-      SetLens<List<String>?> setEmergency(List<String> keys) =>
-          SetLens<List<String>?>(
-            globalSettingsEmergencyCombinationLens(),
-            keys,
-          );
-
       test('the gestures scope does not see a settings step', () async {
         final c = makeContainer(seed);
         await c.read(configControllerProvider.future);
         final notifier = c.read(configControllerProvider.notifier)
           ..coalesceEnabled = false;
 
-        notifier.add(setEmergency(['ctrl']), scope: const SettingsScope());
+        notifier.setEmergency(['ctrl']);
 
         expect(notifier.canUndo(scope: const SettingsScope()), isTrue);
         expect(notifier.canUndo(scope: const GesturesScope()), isFalse);
@@ -476,8 +482,8 @@ mouse:
         final loc1 = locAt(c, 1);
 
         notifier
-          ..add(setThreshold(loc, '99'), scope: const GesturesScope())
-          ..add(setThreshold(loc1, '88'), scope: const GesturesScope())
+          ..setThreshold(loc, '99')
+          ..setThreshold(loc1, '88')
           ..undo();
 
         expect(thresholdAt(c, 1), '2');
@@ -498,7 +504,7 @@ mouse:
           final loc = locAt(c, 0);
 
           notifier
-            ..add(setThreshold(loc, '99'), scope: const GesturesScope())
+            ..setThreshold(loc, '99')
             ..undo();
 
           expect(notifier.canUndo(scope: const GesturesScope()), isFalse);
@@ -519,8 +525,8 @@ mouse:
           final loc = locAt(c, 0);
 
           notifier
-            ..add(setThreshold(loc, '99'), scope: const GesturesScope())
-            ..add(setEmergency(['ctrl']), scope: const SettingsScope());
+            ..setThreshold(loc, '99')
+            ..setEmergency(['ctrl']);
 
           final settings = c
               .read(configControllerProvider)
@@ -554,11 +560,8 @@ mouse:
           final loc = locAt(c, 0);
 
           notifier
-            ..add(
-              AddDeviceRule(const DeviceRule()),
-              scope: const SettingsScope(),
-            )
-            ..add(setThreshold(loc, '99'), scope: const GesturesScope())
+            ..addRule(const DeviceRule())
+            ..setThreshold(loc, '99')
             ..undo(scope: const SettingsScope());
 
           expect(thresholdAt(c, 0), '99');
@@ -578,11 +581,11 @@ mouse:
           ..clock = () => t;
         final loc = locAt(c, 0);
 
-        notifier.add(setThreshold(loc, 'a'), scope: const GesturesScope());
+        notifier.setThreshold(loc, 'a');
         t = t.add(const Duration(milliseconds: 100));
-        notifier.add(setThreshold(loc, 'b'), scope: const GesturesScope());
+        notifier.setThreshold(loc, 'b');
         t = t.add(const Duration(milliseconds: 100));
-        notifier.add(setThreshold(loc, 'c'), scope: const GesturesScope());
+        notifier.setThreshold(loc, 'c');
         expect(thresholdAt(c, 0), 'c');
 
         // One undo jumps the whole burst back to the pre-burst value.
@@ -604,18 +607,15 @@ mouse:
           ..clock = () => t;
         final loc = locAt(c, 0);
 
-        notifier.add(setThreshold(loc, 'a'), scope: const GesturesScope());
+        notifier.setThreshold(loc, 'a');
         t = t.add(const Duration(seconds: 1));
-        notifier.add(setThreshold(loc, 'b'), scope: const GesturesScope());
+        notifier.setThreshold(loc, 'b');
 
         notifier.undo(scope: const GesturesScope());
         expect(thresholdAt(c, 0), 'a');
         notifier.undo(scope: const GesturesScope());
         expect(thresholdAt(c, 0), '1');
       });
-
-      SetLens<String?> setThresholdByLens(GestureLocation loc, String value) =>
-          SetLens<String?>(gestureThresholdLens(loc), value);
 
       test(
         'a burst tagged with one editor source folds into one step',
@@ -631,10 +631,7 @@ mouse:
           for (final value in ['a', 'b', 'c']) {
             notifier.tagEdits(
               'row-1',
-              () => notifier.add(
-                setThresholdByLens(loc, value),
-                scope: const GesturesScope(),
-              ),
+              () => notifier.setThresholdField(loc, value),
             );
             t = t.add(const Duration(milliseconds: 100));
           }
@@ -657,18 +654,12 @@ mouse:
 
         notifier.tagEdits(
           'row-1',
-          () => notifier.add(
-            setThresholdByLens(loc, 'a'),
-            scope: const GesturesScope(),
-          ),
+          () => notifier.setThresholdField(loc, 'a'),
         );
         t = t.add(const Duration(milliseconds: 100));
         notifier.tagEdits(
           'row-2',
-          () => notifier.add(
-            setThresholdByLens(loc, 'b'),
-            scope: const GesturesScope(),
-          ),
+          () => notifier.setThresholdField(loc, 'b'),
         );
 
         notifier.undo(scope: const GesturesScope());
@@ -691,10 +682,7 @@ mouse:
           row,
           () => notifier.tagEdits(
             'group',
-            () => notifier.add(
-              setThresholdByLens(loc, value),
-              scope: const GesturesScope(),
-            ),
+            () => notifier.setThresholdField(loc, value),
           ),
         );
 
@@ -712,14 +700,8 @@ mouse:
         final notifier = c.read(configControllerProvider.notifier);
         final loc = locAt(c, 0);
 
-        notifier.add(
-          setThresholdByLens(loc, 'a'),
-          scope: const GesturesScope(),
-        );
-        notifier.add(
-          setThresholdByLens(loc, 'b'),
-          scope: const GesturesScope(),
-        );
+        notifier.setThresholdField(loc, 'a');
+        notifier.setThresholdField(loc, 'b');
 
         notifier.undo(scope: const GesturesScope());
         expect(thresholdAt(c, 0), 'a');
@@ -734,8 +716,19 @@ mouse:
         final notifier = c.read(configControllerProvider.notifier)
           ..coalesceEnabled = false;
 
-        notifier.add(setThreshold(locAt(c, 1), '99'));
-        notifier.add(ReorderGesture(DeviceType.mouse, 1, 0));
+        final first = locAt(c, 0).editId;
+        final second = locAt(c, 1).editId;
+        notifier.setThreshold(locAt(c, 1), '99');
+        notifier.edit(
+          (tree) => tree.moveGestures(
+            DeviceType.mouse,
+            [second, first],
+            {
+              second,
+            },
+            null,
+          ),
+        );
         expect(thresholdAt(c, 0), '99');
 
         notifier.undo(); // undo reorder
@@ -753,7 +746,7 @@ mouse:
         final loc = locAt(c, 0);
         bool isDirty() => c.read(configControllerProvider).value!.isDirty;
         expect(isDirty(), isFalse);
-        notifier.add(setThreshold(loc, '99'), scope: const GesturesScope());
+        notifier.setThreshold(loc, '99');
         expect(isDirty(), isTrue);
 
         notifier.undo(scope: const GesturesScope());

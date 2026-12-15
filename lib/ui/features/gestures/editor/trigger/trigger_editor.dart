@@ -1,12 +1,12 @@
 import 'dart:async';
 
+import 'package:edit_tree/edit_tree.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:forui/forui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:input_actions_editor/app_state/app_router.dart';
-import 'package:input_actions_editor/domain/diff/dirty_semantics.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
 import 'package:input_actions_editor/domain/inheritance/group_inheritance.dart';
 import 'package:input_actions_editor/model/gesture_conflict.dart';
 import 'package:input_actions_editor/projections/conflict_provider.dart';
@@ -59,7 +59,7 @@ class TriggerEditor extends HookConsumerWidget {
     final pinnedFields = useState({
       ...initialAdvancedFields,
       for (final field in TriggerAdvancedField.values)
-        if (sharedPropertyOfField[field.dirtyField] case final property?
+        if (sharedPropertyOfField[field.field] case final property?
             when inherits(property))
           field,
       if (inheritedConditions.isNotEmpty) TriggerAdvancedField.conditions,
@@ -67,10 +67,10 @@ class TriggerEditor extends HookConsumerWidget {
     final lockPointer = ref.watch(
       gestureEditorProvider(
         location,
-      ).select((s) => lockPointerTargetFor(s.gesture)),
+      ).select((s) => lockPointerSetOn(s.gesture)),
     );
     final speed = ref.watch(
-      gestureEditorProvider(location).select((s) => speedTargetFor(s.gesture)),
+      gestureEditorProvider(location).select((s) => speedSetOn(s.gesture)),
     );
 
     final rawOptions = ref.watch(
@@ -79,11 +79,10 @@ class TriggerEditor extends HookConsumerWidget {
       ),
     );
     final pinLockPointer = useState(
-      (lockPointer?.isSet ?? false) ||
-          inherits(SharedTriggerProperty.lockPointer),
+      (lockPointer ?? false) || inherits(SharedTriggerProperty.lockPointer),
     );
     final pinSpeed = useState(
-      (speed?.isSet ?? false) || inherits(SharedTriggerProperty.speed),
+      (speed ?? false) || inherits(SharedTriggerProperty.speed),
     );
     final bodyLockPointer = lockPointer != null && pinLockPointer.value;
     final bodySpeed = speed != null && pinSpeed.value;
@@ -97,15 +96,11 @@ class TriggerEditor extends HookConsumerWidget {
     final reveal = ref.watch(editRevealProvider);
     useEffect(() {
       if (reveal == null || reveal.gesture != location) return null;
-      final changed = changedGestureFields(
-        reveal.before,
-        reveal.after,
-        location,
-      );
-      if (accordionFields.any((field) => changed.contains(field.dirtyField)) ||
-          (foldedLockPointer &&
-              changed.contains(lockPointer.field.dirtyField)) ||
-          (foldedSpeed && changed.contains(speed.field.dirtyField))) {
+      bool changed(GestureField<Object?> field) =>
+          reveal.changed(location.editId, [field]);
+      if (accordionFields.any((field) => changed(field.field)) ||
+          (foldedLockPointer && changed(gestureLockPointerField)) ||
+          (foldedSpeed && changed(gestureSpeedField))) {
         optionsExpanded.value = true;
       }
       return null;

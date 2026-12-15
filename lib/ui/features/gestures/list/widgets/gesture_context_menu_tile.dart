@@ -1,3 +1,4 @@
+import 'package:edit_tree/edit_tree.dart';
 import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -5,9 +6,8 @@ import 'package:forui/forui.dart';
 import 'package:forui_hooks/forui_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:input_actions_editor/app_state/app_router.dart';
-import 'package:input_actions_editor/domain/diff/dirty_semantics.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
-import 'package:input_actions_editor/projections/dirty_providers.dart';
+import 'package:input_actions_editor/domain/edit/config_queries.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
 import 'package:input_actions_editor/ui/common/dismissible_context_menu.dart';
 import 'package:input_actions_editor/ui/common/edit_shortcuts.dart';
@@ -81,7 +81,7 @@ class GestureContextMenuTile extends HookConsumerWidget {
     );
     final canDiscard =
         targetCount == 1 &&
-        ref.watch(gestureDirtyStateProvider(location)).canRevert;
+        ref.watchSession((s) => s.gestureDirty(location)).canRevert;
     final controller = useFPopoverController();
     useListenable(controller);
     useMenuShortcuts(controller, {

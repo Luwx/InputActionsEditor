@@ -4,10 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
 import 'package:input_actions_editor/data/config_decoder.dart';
 import 'package:input_actions_editor/data/config_encoder.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/config_queries.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
 import 'package:input_actions_editor/services/kwin_window_service.dart';
@@ -34,8 +35,8 @@ Widget _host(ProviderContainer container, GestureLocation location) =>
 
 Future<(ProviderContainer, GestureLocation)> _mount(
   WidgetTester tester,
-  List<GestureNode> gestures,
-) => _mountConfig(tester, Config(mouseNodes: gestures));
+  List<GestureEntry> gestures,
+) => _mountConfig(tester, Config(mouseEntries: gestures));
 
 Future<(ProviderContainer, GestureLocation)> _mountConfig(
   WidgetTester tester,
@@ -79,7 +80,7 @@ void main() {
 
   testWidgets('set extras show outside Other Options', (tester) async {
     await _mount(tester, const [
-      GestureNode.leaf(
+      GestureEntry.single(
         SwipeGesture(
           common: TriggerCommon(name: 'swipe'),
           mode: SwipeDirectionMode(direction: SwipeDirection.up),
@@ -95,7 +96,7 @@ void main() {
 
   testWidgets('lock pointer sits with the checkboxes', (tester) async {
     await _mount(tester, const [
-      GestureNode.leaf(
+      GestureEntry.single(
         SwipeGesture(
           common: TriggerCommon(name: 'swipe', accelerated: true),
           mode: SwipeDirectionMode(direction: SwipeDirection.up),
@@ -112,7 +113,7 @@ void main() {
 
   testWidgets('a mouse wheel has neither', (tester) async {
     await _mount(tester, const [
-      GestureNode.leaf(
+      GestureEntry.single(
         WheelGesture(
           common: TriggerCommon(name: 'wheel'),
           direction: WheelDirection.up,
@@ -129,7 +130,7 @@ void main() {
 
   testWidgets('unset extras wait in Other Options', (tester) async {
     final (container, location) = await _mount(tester, const [
-      GestureNode.leaf(
+      GestureEntry.single(
         SwipeGesture(
           common: TriggerCommon(name: 'swipe'),
           mode: SwipeDirectionMode(direction: SwipeDirection.up),
@@ -158,7 +159,7 @@ void main() {
 
   testWidgets('a mouse press has no lock_pointer field', (tester) async {
     await _mount(tester, const [
-      GestureNode.leaf(PressGesture(common: TriggerCommon(name: 'press'))),
+      GestureEntry.single(PressGesture(common: TriggerCommon(name: 'press'))),
     ]);
 
     await _openOtherOptions(tester);

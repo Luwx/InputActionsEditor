@@ -1,12 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:input_actions_editor/domain/edit/config_edit.dart';
+import 'package:input_actions_editor/domain/edit/config_queries.dart';
 import 'package:input_actions_editor/domain/edit/edits/gesture_edits.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/model/gesture_conflict.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
 import 'package:input_actions_editor/projections/conflict_provider.dart';
@@ -46,9 +46,9 @@ void main() {
 
     test('baseline config with no conflicts starts clean', () async {
       final seed = Config(
-        mouseNodes: [
-          GestureNode.leaf(_instantPress([MouseButtonValue.right])),
-          const GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(_instantPress([MouseButtonValue.right])),
+          const GestureEntry.single(
             StrokeGesture(
               common: TriggerCommon(mouseButtons: [MouseButtonValue.middle]),
             ),
@@ -61,8 +61,8 @@ void main() {
 
     test('adding a conflicting gesture is reflected immediately', () async {
       final seed = Config(
-        mouseNodes: [
-          GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(
             _instantPress([MouseButtonValue.right, MouseButtonValue.left]),
           ),
         ],
@@ -72,8 +72,8 @@ void main() {
           .read(configControllerProvider.notifier)
           // A wildcard stroke (no buttons) conflicts because it can activate on
           // any combo including right+left.
-          .add(
-            AddGesture(
+          .edit(
+            (tree) => tree.addGesture(
               DeviceType.mouse,
               const StrokeGesture(common: TriggerCommon()),
             ),
@@ -94,16 +94,16 @@ void main() {
 
     test('edit that removes the conflict clears the report', () async {
       final seed = Config(
-        mouseNodes: [
-          GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(
             _instantPress([MouseButtonValue.right, MouseButtonValue.left]),
           ),
         ],
       );
       final container = await makeContainer(seed);
       final controller = container.read(configControllerProvider.notifier)
-        ..add(
-          AddGesture(
+        ..edit(
+          (tree) => tree.addGesture(
             DeviceType.mouse,
             const StrokeGesture(common: TriggerCommon()),
           ),
@@ -119,8 +119,10 @@ void main() {
 
       // Assigning [left] (size 1) makes the stroke mutually exclusive with the
       // size-2 instant, press plugin requires pressed-count == button list size
-      controller.add(
-        SetLens(gestureMouseButtonsLens(stroke), [MouseButtonValue.left]),
+      controller.setField(
+        (tree) => tree.gesture(stroke)?.data,
+        gestureMouseButtonsField,
+        [MouseButtonValue.left],
       );
 
       expect(
@@ -135,8 +137,8 @@ void main() {
         // Exercises the full add → [left] → [right] → [left,right] flow so the
         // provider stays correct across multiple consecutive edits.
         final seed = Config(
-          mouseNodes: [
-            GestureNode.leaf(
+          mouseEntries: [
+            GestureEntry.single(
               _instantPress([MouseButtonValue.right, MouseButtonValue.left]),
             ),
           ],
@@ -144,8 +146,8 @@ void main() {
         final container = await makeContainer(seed);
         final controller = container.read(configControllerProvider.notifier)
           // Step 1 - wildcard stroke: conflict.
-          ..add(
-            AddGesture(
+          ..edit(
+            (tree) => tree.addGesture(
               DeviceType.mouse,
               const StrokeGesture(common: TriggerCommon()),
             ),
@@ -174,10 +176,12 @@ void main() {
         );
 
         // Step 2 assign [left] only: no conflict (size 1 ≠ size 2).
-        controller.add(
-          SetLens(gestureMouseButtonsLens(strokeLocation), [
+        controller.setField(
+          (tree) => tree.gesture(strokeLocation)?.data,
+          gestureMouseButtonsField,
+          [
             MouseButtonValue.left,
-          ]),
+          ],
         );
         expect(
           container.read(conflictReportProvider).forGesture(strokeLocation),
@@ -185,10 +189,12 @@ void main() {
         );
 
         // Step 3 - change to [right] only: still no conflict (size 1 ≠ size 2).
-        controller.add(
-          SetLens(gestureMouseButtonsLens(strokeLocation), [
+        controller.setField(
+          (tree) => tree.gesture(strokeLocation)?.data,
+          gestureMouseButtonsField,
+          [
             MouseButtonValue.right,
-          ]),
+          ],
         );
         expect(
           container.read(conflictReportProvider).forGesture(strokeLocation),
@@ -196,11 +202,10 @@ void main() {
         );
 
         // Step 4 - assign [right, left]: conflict again
-        controller.add(
-          SetLens(
-            gestureMouseButtonsLens(strokeLocation),
-            [MouseButtonValue.right, MouseButtonValue.left],
-          ),
+        controller.setField(
+          (tree) => tree.gesture(strokeLocation)?.data,
+          gestureMouseButtonsField,
+          [MouseButtonValue.right, MouseButtonValue.left],
         );
         report = container.read(conflictReportProvider);
         expect(report.forGesture(strokeLocation), hasLength(1));

@@ -96,13 +96,13 @@ sudo apt install qt6-base-dev extra-cmake-modules \
 
 ### Build and run
 
-Fetch the dependencies:
+Run this from the repository root to resolve dependencies for the app and all four local packages:
 
 ```sh
 flutter pub get
 ```
 
-The generated code (`*.g.dart`, `*.freezed.dart`) is committed. After changing a model or the edit schema, regenerate it:
+The generated code is committed. After changing a Freezed model, regenerate it:
 
 ```sh
 dart run build_runner build --delete-conflicting-outputs
@@ -115,6 +115,16 @@ flutter build linux --release
 ```
 
 `build/linux/x64/release/bundle/input_actions_editor` runs from there. The bundle keeps its libraries in `lib/`, so move the whole folder rather than the binary alone.
+
+### Workspace tests
+
+The app exercises `mini_router` and `tree_table` through its navigation and condition editors. The `edit_tree` and `tree_list` packages also have their own suites. Run all three from the repository root.
+
+```sh
+timeout 120 flutter test
+(cd packages/edit_tree && timeout 120 dart test)
+(cd packages/tree_list && timeout 120 flutter test)
+```
 
 ### Packages
 

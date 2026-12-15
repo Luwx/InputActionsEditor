@@ -4,12 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
 import 'package:input_actions_editor/data/config_decoder.dart';
 import 'package:input_actions_editor/data/config_encoder.dart';
-import 'package:input_actions_editor/domain/edit/config_edit.dart';
+import 'package:input_actions_editor/domain/edit/config_queries.dart';
 import 'package:input_actions_editor/domain/edit/edit_scope.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
 import 'package:input_actions_editor/services/kwin_window_service.dart';
@@ -24,8 +25,8 @@ import '../../../../../helpers/seeded_config_controller.dart';
 import '../../../../../helpers/themed_app.dart';
 
 const _config = Config(
-  mouseNodes: [
-    GestureNode.leaf(PressGesture(common: TriggerCommon(name: 'press'))),
+  mouseEntries: [
+    GestureEntry.single(PressGesture(common: TriggerCommon(name: 'press'))),
   ],
 );
 
@@ -218,9 +219,10 @@ mouse:
 
     final notifier = container.read(configControllerProvider.notifier)
       ..coalesceEnabled = false
-      ..add(
-        SetLens<String?>(gestureThresholdLens(location), '99'),
-        scope: const GesturesScope(),
+      ..setField(
+        (tree) => tree.gesture(location)?.data,
+        gestureThresholdField,
+        '99',
       );
     await tester.pumpAndSettle();
     expect(tester.getSize(body).height, collapsedHeight);
@@ -266,9 +268,10 @@ mouse:
 
     final notifier = container.read(configControllerProvider.notifier)
       ..coalesceEnabled = false
-      ..add(
-        SetLens<String?>(gestureThresholdLens(location), '99'),
-        scope: const GesturesScope(),
+      ..setField(
+        (tree) => tree.gesture(location)?.data,
+        gestureThresholdField,
+        '99',
       );
     await tester.pumpAndSettle();
     expect(litFields(), findsNothing);
@@ -282,9 +285,10 @@ mouse:
     expect(litFields(), findsOneWidget);
 
     // The reveal stays put; editing another field afterwards is not part of it.
-    notifier.add(
-      SetLens<String?>(gestureIdLens(location), 'renamed'),
-      scope: const GesturesScope(),
+    notifier.setField(
+      (tree) => tree.gesture(location)?.data,
+      gestureIdField,
+      'renamed',
     );
     await tester.pumpAndSettle();
 
@@ -317,9 +321,10 @@ mouse:
 
     container.read(configControllerProvider.notifier)
       ..coalesceEnabled = false
-      ..add(
-        SetLens<bool>(gestureBlockEventsLens(location), false),
-        scope: const GesturesScope(),
+      ..setField(
+        (tree) => tree.gesture(location)?.data,
+        gestureBlockEventsField,
+        false,
       )
       ..undo(scope: const GesturesScope());
     await tester.pumpAndSettle();

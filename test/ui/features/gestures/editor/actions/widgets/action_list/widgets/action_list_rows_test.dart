@@ -2,11 +2,11 @@ import 'package:flutter/material.dart' hide Action;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/model/action.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
@@ -20,8 +20,8 @@ import '../../../../../../../../helpers/themed_app.dart';
 const _seedEditId = 9001;
 
 const _config = Config(
-  mouseNodes: [
-    GestureNode.leaf(
+  mouseEntries: [
+    GestureEntry.single(
       PressGesture(
         common: TriggerCommon(
           editId: _seedEditId,
@@ -88,9 +88,11 @@ void main() {
                       : null,
                   child: ScrollAnchorScope(
                     controller: anchorController,
-                    child: const EditLocationScope(
+                    child: EditLocationScope(
                       gesture: gesture,
-                      child: ActionListEditor(),
+                      child: ActionListEditor(
+                        source: ActionSource.gesture(gesture.editId),
+                      ),
                     ),
                   ),
                 ),
@@ -136,9 +138,11 @@ void main() {
                       : null,
                   child: ScrollAnchorScope(
                     controller: anchorController,
-                    child: const EditLocationScope(
+                    child: EditLocationScope(
                       gesture: gesture,
-                      child: ActionListEditor(),
+                      child: ActionListEditor(
+                        source: ActionSource.gesture(gesture.editId),
+                      ),
                     ),
                   ),
                 ),

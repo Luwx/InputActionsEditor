@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Config {
 
- List<GestureNode> get mouseNodes; List<GestureNode> get keyboardNodes; List<GestureNode> get pointerNodes; List<GestureNode> get touchpadNodes; List<GestureNode> get touchscreenNodes; List<DeviceRule> get deviceRules; SpeedSettings? get mouseSpeed; SpeedSettings? get touchpadSpeed; SpeedSettings? get touchscreenSpeed; GlobalSettings get globalSettings;/// Preserves any top-level YAML keys we don't model for round-trip
+ List<GestureEntry> get mouseEntries; List<GestureEntry> get keyboardEntries; List<GestureEntry> get pointerEntries; List<GestureEntry> get touchpadEntries; List<GestureEntry> get touchscreenEntries; List<DeviceRule> get deviceRules; SpeedSettings? get mouseSpeed; SpeedSettings? get touchpadSpeed; SpeedSettings? get touchscreenSpeed; GlobalSettings get globalSettings;/// Preserves any top-level YAML keys we don't model for round-trip
 /// fidelity.
  Map<String, dynamic> get extra;
 /// Create a copy of Config
@@ -27,16 +27,16 @@ $ConfigCopyWith<Config> get copyWith => _$ConfigCopyWithImpl<Config>(this as Con
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Config&&const DeepCollectionEquality().equals(other.mouseNodes, mouseNodes)&&const DeepCollectionEquality().equals(other.keyboardNodes, keyboardNodes)&&const DeepCollectionEquality().equals(other.pointerNodes, pointerNodes)&&const DeepCollectionEquality().equals(other.touchpadNodes, touchpadNodes)&&const DeepCollectionEquality().equals(other.touchscreenNodes, touchscreenNodes)&&const DeepCollectionEquality().equals(other.deviceRules, deviceRules)&&(identical(other.mouseSpeed, mouseSpeed) || other.mouseSpeed == mouseSpeed)&&(identical(other.touchpadSpeed, touchpadSpeed) || other.touchpadSpeed == touchpadSpeed)&&(identical(other.touchscreenSpeed, touchscreenSpeed) || other.touchscreenSpeed == touchscreenSpeed)&&(identical(other.globalSettings, globalSettings) || other.globalSettings == globalSettings)&&const DeepCollectionEquality().equals(other.extra, extra));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Config&&const DeepCollectionEquality().equals(other.mouseEntries, mouseEntries)&&const DeepCollectionEquality().equals(other.keyboardEntries, keyboardEntries)&&const DeepCollectionEquality().equals(other.pointerEntries, pointerEntries)&&const DeepCollectionEquality().equals(other.touchpadEntries, touchpadEntries)&&const DeepCollectionEquality().equals(other.touchscreenEntries, touchscreenEntries)&&const DeepCollectionEquality().equals(other.deviceRules, deviceRules)&&(identical(other.mouseSpeed, mouseSpeed) || other.mouseSpeed == mouseSpeed)&&(identical(other.touchpadSpeed, touchpadSpeed) || other.touchpadSpeed == touchpadSpeed)&&(identical(other.touchscreenSpeed, touchscreenSpeed) || other.touchscreenSpeed == touchscreenSpeed)&&(identical(other.globalSettings, globalSettings) || other.globalSettings == globalSettings)&&const DeepCollectionEquality().equals(other.extra, extra));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(mouseNodes),const DeepCollectionEquality().hash(keyboardNodes),const DeepCollectionEquality().hash(pointerNodes),const DeepCollectionEquality().hash(touchpadNodes),const DeepCollectionEquality().hash(touchscreenNodes),const DeepCollectionEquality().hash(deviceRules),mouseSpeed,touchpadSpeed,touchscreenSpeed,globalSettings,const DeepCollectionEquality().hash(extra));
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(mouseEntries),const DeepCollectionEquality().hash(keyboardEntries),const DeepCollectionEquality().hash(pointerEntries),const DeepCollectionEquality().hash(touchpadEntries),const DeepCollectionEquality().hash(touchscreenEntries),const DeepCollectionEquality().hash(deviceRules),mouseSpeed,touchpadSpeed,touchscreenSpeed,globalSettings,const DeepCollectionEquality().hash(extra));
 
 @override
 String toString() {
-  return 'Config(mouseNodes: $mouseNodes, keyboardNodes: $keyboardNodes, pointerNodes: $pointerNodes, touchpadNodes: $touchpadNodes, touchscreenNodes: $touchscreenNodes, deviceRules: $deviceRules, mouseSpeed: $mouseSpeed, touchpadSpeed: $touchpadSpeed, touchscreenSpeed: $touchscreenSpeed, globalSettings: $globalSettings, extra: $extra)';
+  return 'Config(mouseEntries: $mouseEntries, keyboardEntries: $keyboardEntries, pointerEntries: $pointerEntries, touchpadEntries: $touchpadEntries, touchscreenEntries: $touchscreenEntries, deviceRules: $deviceRules, mouseSpeed: $mouseSpeed, touchpadSpeed: $touchpadSpeed, touchscreenSpeed: $touchscreenSpeed, globalSettings: $globalSettings, extra: $extra)';
 }
 
 
@@ -47,7 +47,7 @@ abstract mixin class $ConfigCopyWith<$Res>  {
   factory $ConfigCopyWith(Config value, $Res Function(Config) _then) = _$ConfigCopyWithImpl;
 @useResult
 $Res call({
- List<GestureNode> mouseNodes, List<GestureNode> keyboardNodes, List<GestureNode> pointerNodes, List<GestureNode> touchpadNodes, List<GestureNode> touchscreenNodes, List<DeviceRule> deviceRules, SpeedSettings? mouseSpeed, SpeedSettings? touchpadSpeed, SpeedSettings? touchscreenSpeed, GlobalSettings globalSettings, Map<String, dynamic> extra
+ List<GestureEntry> mouseEntries, List<GestureEntry> keyboardEntries, List<GestureEntry> pointerEntries, List<GestureEntry> touchpadEntries, List<GestureEntry> touchscreenEntries, List<DeviceRule> deviceRules, SpeedSettings? mouseSpeed, SpeedSettings? touchpadSpeed, SpeedSettings? touchscreenSpeed, GlobalSettings globalSettings, Map<String, dynamic> extra
 });
 
 
@@ -64,14 +64,14 @@ class _$ConfigCopyWithImpl<$Res>
 
 /// Create a copy of Config
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? mouseNodes = null,Object? keyboardNodes = null,Object? pointerNodes = null,Object? touchpadNodes = null,Object? touchscreenNodes = null,Object? deviceRules = null,Object? mouseSpeed = freezed,Object? touchpadSpeed = freezed,Object? touchscreenSpeed = freezed,Object? globalSettings = null,Object? extra = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? mouseEntries = null,Object? keyboardEntries = null,Object? pointerEntries = null,Object? touchpadEntries = null,Object? touchscreenEntries = null,Object? deviceRules = null,Object? mouseSpeed = freezed,Object? touchpadSpeed = freezed,Object? touchscreenSpeed = freezed,Object? globalSettings = null,Object? extra = null,}) {
   return _then(_self.copyWith(
-mouseNodes: null == mouseNodes ? _self.mouseNodes : mouseNodes // ignore: cast_nullable_to_non_nullable
-as List<GestureNode>,keyboardNodes: null == keyboardNodes ? _self.keyboardNodes : keyboardNodes // ignore: cast_nullable_to_non_nullable
-as List<GestureNode>,pointerNodes: null == pointerNodes ? _self.pointerNodes : pointerNodes // ignore: cast_nullable_to_non_nullable
-as List<GestureNode>,touchpadNodes: null == touchpadNodes ? _self.touchpadNodes : touchpadNodes // ignore: cast_nullable_to_non_nullable
-as List<GestureNode>,touchscreenNodes: null == touchscreenNodes ? _self.touchscreenNodes : touchscreenNodes // ignore: cast_nullable_to_non_nullable
-as List<GestureNode>,deviceRules: null == deviceRules ? _self.deviceRules : deviceRules // ignore: cast_nullable_to_non_nullable
+mouseEntries: null == mouseEntries ? _self.mouseEntries : mouseEntries // ignore: cast_nullable_to_non_nullable
+as List<GestureEntry>,keyboardEntries: null == keyboardEntries ? _self.keyboardEntries : keyboardEntries // ignore: cast_nullable_to_non_nullable
+as List<GestureEntry>,pointerEntries: null == pointerEntries ? _self.pointerEntries : pointerEntries // ignore: cast_nullable_to_non_nullable
+as List<GestureEntry>,touchpadEntries: null == touchpadEntries ? _self.touchpadEntries : touchpadEntries // ignore: cast_nullable_to_non_nullable
+as List<GestureEntry>,touchscreenEntries: null == touchscreenEntries ? _self.touchscreenEntries : touchscreenEntries // ignore: cast_nullable_to_non_nullable
+as List<GestureEntry>,deviceRules: null == deviceRules ? _self.deviceRules : deviceRules // ignore: cast_nullable_to_non_nullable
 as List<DeviceRule>,mouseSpeed: freezed == mouseSpeed ? _self.mouseSpeed : mouseSpeed // ignore: cast_nullable_to_non_nullable
 as SpeedSettings?,touchpadSpeed: freezed == touchpadSpeed ? _self.touchpadSpeed : touchpadSpeed // ignore: cast_nullable_to_non_nullable
 as SpeedSettings?,touchscreenSpeed: freezed == touchscreenSpeed ? _self.touchscreenSpeed : touchscreenSpeed // ignore: cast_nullable_to_non_nullable
@@ -207,10 +207,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<GestureNode> mouseNodes,  List<GestureNode> keyboardNodes,  List<GestureNode> pointerNodes,  List<GestureNode> touchpadNodes,  List<GestureNode> touchscreenNodes,  List<DeviceRule> deviceRules,  SpeedSettings? mouseSpeed,  SpeedSettings? touchpadSpeed,  SpeedSettings? touchscreenSpeed,  GlobalSettings globalSettings,  Map<String, dynamic> extra)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<GestureEntry> mouseEntries,  List<GestureEntry> keyboardEntries,  List<GestureEntry> pointerEntries,  List<GestureEntry> touchpadEntries,  List<GestureEntry> touchscreenEntries,  List<DeviceRule> deviceRules,  SpeedSettings? mouseSpeed,  SpeedSettings? touchpadSpeed,  SpeedSettings? touchscreenSpeed,  GlobalSettings globalSettings,  Map<String, dynamic> extra)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Config() when $default != null:
-return $default(_that.mouseNodes,_that.keyboardNodes,_that.pointerNodes,_that.touchpadNodes,_that.touchscreenNodes,_that.deviceRules,_that.mouseSpeed,_that.touchpadSpeed,_that.touchscreenSpeed,_that.globalSettings,_that.extra);case _:
+return $default(_that.mouseEntries,_that.keyboardEntries,_that.pointerEntries,_that.touchpadEntries,_that.touchscreenEntries,_that.deviceRules,_that.mouseSpeed,_that.touchpadSpeed,_that.touchscreenSpeed,_that.globalSettings,_that.extra);case _:
   return orElse();
 
 }
@@ -228,10 +228,10 @@ return $default(_that.mouseNodes,_that.keyboardNodes,_that.pointerNodes,_that.to
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<GestureNode> mouseNodes,  List<GestureNode> keyboardNodes,  List<GestureNode> pointerNodes,  List<GestureNode> touchpadNodes,  List<GestureNode> touchscreenNodes,  List<DeviceRule> deviceRules,  SpeedSettings? mouseSpeed,  SpeedSettings? touchpadSpeed,  SpeedSettings? touchscreenSpeed,  GlobalSettings globalSettings,  Map<String, dynamic> extra)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<GestureEntry> mouseEntries,  List<GestureEntry> keyboardEntries,  List<GestureEntry> pointerEntries,  List<GestureEntry> touchpadEntries,  List<GestureEntry> touchscreenEntries,  List<DeviceRule> deviceRules,  SpeedSettings? mouseSpeed,  SpeedSettings? touchpadSpeed,  SpeedSettings? touchscreenSpeed,  GlobalSettings globalSettings,  Map<String, dynamic> extra)  $default,) {final _that = this;
 switch (_that) {
 case _Config():
-return $default(_that.mouseNodes,_that.keyboardNodes,_that.pointerNodes,_that.touchpadNodes,_that.touchscreenNodes,_that.deviceRules,_that.mouseSpeed,_that.touchpadSpeed,_that.touchscreenSpeed,_that.globalSettings,_that.extra);case _:
+return $default(_that.mouseEntries,_that.keyboardEntries,_that.pointerEntries,_that.touchpadEntries,_that.touchscreenEntries,_that.deviceRules,_that.mouseSpeed,_that.touchpadSpeed,_that.touchscreenSpeed,_that.globalSettings,_that.extra);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -248,10 +248,10 @@ return $default(_that.mouseNodes,_that.keyboardNodes,_that.pointerNodes,_that.to
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<GestureNode> mouseNodes,  List<GestureNode> keyboardNodes,  List<GestureNode> pointerNodes,  List<GestureNode> touchpadNodes,  List<GestureNode> touchscreenNodes,  List<DeviceRule> deviceRules,  SpeedSettings? mouseSpeed,  SpeedSettings? touchpadSpeed,  SpeedSettings? touchscreenSpeed,  GlobalSettings globalSettings,  Map<String, dynamic> extra)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<GestureEntry> mouseEntries,  List<GestureEntry> keyboardEntries,  List<GestureEntry> pointerEntries,  List<GestureEntry> touchpadEntries,  List<GestureEntry> touchscreenEntries,  List<DeviceRule> deviceRules,  SpeedSettings? mouseSpeed,  SpeedSettings? touchpadSpeed,  SpeedSettings? touchscreenSpeed,  GlobalSettings globalSettings,  Map<String, dynamic> extra)?  $default,) {final _that = this;
 switch (_that) {
 case _Config() when $default != null:
-return $default(_that.mouseNodes,_that.keyboardNodes,_that.pointerNodes,_that.touchpadNodes,_that.touchscreenNodes,_that.deviceRules,_that.mouseSpeed,_that.touchpadSpeed,_that.touchscreenSpeed,_that.globalSettings,_that.extra);case _:
+return $default(_that.mouseEntries,_that.keyboardEntries,_that.pointerEntries,_that.touchpadEntries,_that.touchscreenEntries,_that.deviceRules,_that.mouseSpeed,_that.touchpadSpeed,_that.touchscreenSpeed,_that.globalSettings,_that.extra);case _:
   return null;
 
 }
@@ -263,42 +263,42 @@ return $default(_that.mouseNodes,_that.keyboardNodes,_that.pointerNodes,_that.to
 
 
 class _Config extends Config {
-  const _Config({final  List<GestureNode> mouseNodes = const [], final  List<GestureNode> keyboardNodes = const [], final  List<GestureNode> pointerNodes = const [], final  List<GestureNode> touchpadNodes = const [], final  List<GestureNode> touchscreenNodes = const [], final  List<DeviceRule> deviceRules = const [], this.mouseSpeed, this.touchpadSpeed, this.touchscreenSpeed, this.globalSettings = const GlobalSettings(), final  Map<String, dynamic> extra = const <String, dynamic>{}}): _mouseNodes = mouseNodes,_keyboardNodes = keyboardNodes,_pointerNodes = pointerNodes,_touchpadNodes = touchpadNodes,_touchscreenNodes = touchscreenNodes,_deviceRules = deviceRules,_extra = extra,super._();
+  const _Config({final  List<GestureEntry> mouseEntries = const [], final  List<GestureEntry> keyboardEntries = const [], final  List<GestureEntry> pointerEntries = const [], final  List<GestureEntry> touchpadEntries = const [], final  List<GestureEntry> touchscreenEntries = const [], final  List<DeviceRule> deviceRules = const [], this.mouseSpeed, this.touchpadSpeed, this.touchscreenSpeed, this.globalSettings = const GlobalSettings(), final  Map<String, dynamic> extra = const <String, dynamic>{}}): _mouseEntries = mouseEntries,_keyboardEntries = keyboardEntries,_pointerEntries = pointerEntries,_touchpadEntries = touchpadEntries,_touchscreenEntries = touchscreenEntries,_deviceRules = deviceRules,_extra = extra,super._();
   
 
- final  List<GestureNode> _mouseNodes;
-@override@JsonKey() List<GestureNode> get mouseNodes {
-  if (_mouseNodes is EqualUnmodifiableListView) return _mouseNodes;
+ final  List<GestureEntry> _mouseEntries;
+@override@JsonKey() List<GestureEntry> get mouseEntries {
+  if (_mouseEntries is EqualUnmodifiableListView) return _mouseEntries;
   // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_mouseNodes);
+  return EqualUnmodifiableListView(_mouseEntries);
 }
 
- final  List<GestureNode> _keyboardNodes;
-@override@JsonKey() List<GestureNode> get keyboardNodes {
-  if (_keyboardNodes is EqualUnmodifiableListView) return _keyboardNodes;
+ final  List<GestureEntry> _keyboardEntries;
+@override@JsonKey() List<GestureEntry> get keyboardEntries {
+  if (_keyboardEntries is EqualUnmodifiableListView) return _keyboardEntries;
   // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_keyboardNodes);
+  return EqualUnmodifiableListView(_keyboardEntries);
 }
 
- final  List<GestureNode> _pointerNodes;
-@override@JsonKey() List<GestureNode> get pointerNodes {
-  if (_pointerNodes is EqualUnmodifiableListView) return _pointerNodes;
+ final  List<GestureEntry> _pointerEntries;
+@override@JsonKey() List<GestureEntry> get pointerEntries {
+  if (_pointerEntries is EqualUnmodifiableListView) return _pointerEntries;
   // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_pointerNodes);
+  return EqualUnmodifiableListView(_pointerEntries);
 }
 
- final  List<GestureNode> _touchpadNodes;
-@override@JsonKey() List<GestureNode> get touchpadNodes {
-  if (_touchpadNodes is EqualUnmodifiableListView) return _touchpadNodes;
+ final  List<GestureEntry> _touchpadEntries;
+@override@JsonKey() List<GestureEntry> get touchpadEntries {
+  if (_touchpadEntries is EqualUnmodifiableListView) return _touchpadEntries;
   // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_touchpadNodes);
+  return EqualUnmodifiableListView(_touchpadEntries);
 }
 
- final  List<GestureNode> _touchscreenNodes;
-@override@JsonKey() List<GestureNode> get touchscreenNodes {
-  if (_touchscreenNodes is EqualUnmodifiableListView) return _touchscreenNodes;
+ final  List<GestureEntry> _touchscreenEntries;
+@override@JsonKey() List<GestureEntry> get touchscreenEntries {
+  if (_touchscreenEntries is EqualUnmodifiableListView) return _touchscreenEntries;
   // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_touchscreenNodes);
+  return EqualUnmodifiableListView(_touchscreenEntries);
 }
 
  final  List<DeviceRule> _deviceRules;
@@ -334,16 +334,16 @@ _$ConfigCopyWith<_Config> get copyWith => __$ConfigCopyWithImpl<_Config>(this, _
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Config&&const DeepCollectionEquality().equals(other._mouseNodes, _mouseNodes)&&const DeepCollectionEquality().equals(other._keyboardNodes, _keyboardNodes)&&const DeepCollectionEquality().equals(other._pointerNodes, _pointerNodes)&&const DeepCollectionEquality().equals(other._touchpadNodes, _touchpadNodes)&&const DeepCollectionEquality().equals(other._touchscreenNodes, _touchscreenNodes)&&const DeepCollectionEquality().equals(other._deviceRules, _deviceRules)&&(identical(other.mouseSpeed, mouseSpeed) || other.mouseSpeed == mouseSpeed)&&(identical(other.touchpadSpeed, touchpadSpeed) || other.touchpadSpeed == touchpadSpeed)&&(identical(other.touchscreenSpeed, touchscreenSpeed) || other.touchscreenSpeed == touchscreenSpeed)&&(identical(other.globalSettings, globalSettings) || other.globalSettings == globalSettings)&&const DeepCollectionEquality().equals(other._extra, _extra));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Config&&const DeepCollectionEquality().equals(other._mouseEntries, _mouseEntries)&&const DeepCollectionEquality().equals(other._keyboardEntries, _keyboardEntries)&&const DeepCollectionEquality().equals(other._pointerEntries, _pointerEntries)&&const DeepCollectionEquality().equals(other._touchpadEntries, _touchpadEntries)&&const DeepCollectionEquality().equals(other._touchscreenEntries, _touchscreenEntries)&&const DeepCollectionEquality().equals(other._deviceRules, _deviceRules)&&(identical(other.mouseSpeed, mouseSpeed) || other.mouseSpeed == mouseSpeed)&&(identical(other.touchpadSpeed, touchpadSpeed) || other.touchpadSpeed == touchpadSpeed)&&(identical(other.touchscreenSpeed, touchscreenSpeed) || other.touchscreenSpeed == touchscreenSpeed)&&(identical(other.globalSettings, globalSettings) || other.globalSettings == globalSettings)&&const DeepCollectionEquality().equals(other._extra, _extra));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_mouseNodes),const DeepCollectionEquality().hash(_keyboardNodes),const DeepCollectionEquality().hash(_pointerNodes),const DeepCollectionEquality().hash(_touchpadNodes),const DeepCollectionEquality().hash(_touchscreenNodes),const DeepCollectionEquality().hash(_deviceRules),mouseSpeed,touchpadSpeed,touchscreenSpeed,globalSettings,const DeepCollectionEquality().hash(_extra));
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_mouseEntries),const DeepCollectionEquality().hash(_keyboardEntries),const DeepCollectionEquality().hash(_pointerEntries),const DeepCollectionEquality().hash(_touchpadEntries),const DeepCollectionEquality().hash(_touchscreenEntries),const DeepCollectionEquality().hash(_deviceRules),mouseSpeed,touchpadSpeed,touchscreenSpeed,globalSettings,const DeepCollectionEquality().hash(_extra));
 
 @override
 String toString() {
-  return 'Config(mouseNodes: $mouseNodes, keyboardNodes: $keyboardNodes, pointerNodes: $pointerNodes, touchpadNodes: $touchpadNodes, touchscreenNodes: $touchscreenNodes, deviceRules: $deviceRules, mouseSpeed: $mouseSpeed, touchpadSpeed: $touchpadSpeed, touchscreenSpeed: $touchscreenSpeed, globalSettings: $globalSettings, extra: $extra)';
+  return 'Config(mouseEntries: $mouseEntries, keyboardEntries: $keyboardEntries, pointerEntries: $pointerEntries, touchpadEntries: $touchpadEntries, touchscreenEntries: $touchscreenEntries, deviceRules: $deviceRules, mouseSpeed: $mouseSpeed, touchpadSpeed: $touchpadSpeed, touchscreenSpeed: $touchscreenSpeed, globalSettings: $globalSettings, extra: $extra)';
 }
 
 
@@ -354,7 +354,7 @@ abstract mixin class _$ConfigCopyWith<$Res> implements $ConfigCopyWith<$Res> {
   factory _$ConfigCopyWith(_Config value, $Res Function(_Config) _then) = __$ConfigCopyWithImpl;
 @override @useResult
 $Res call({
- List<GestureNode> mouseNodes, List<GestureNode> keyboardNodes, List<GestureNode> pointerNodes, List<GestureNode> touchpadNodes, List<GestureNode> touchscreenNodes, List<DeviceRule> deviceRules, SpeedSettings? mouseSpeed, SpeedSettings? touchpadSpeed, SpeedSettings? touchscreenSpeed, GlobalSettings globalSettings, Map<String, dynamic> extra
+ List<GestureEntry> mouseEntries, List<GestureEntry> keyboardEntries, List<GestureEntry> pointerEntries, List<GestureEntry> touchpadEntries, List<GestureEntry> touchscreenEntries, List<DeviceRule> deviceRules, SpeedSettings? mouseSpeed, SpeedSettings? touchpadSpeed, SpeedSettings? touchscreenSpeed, GlobalSettings globalSettings, Map<String, dynamic> extra
 });
 
 
@@ -371,14 +371,14 @@ class __$ConfigCopyWithImpl<$Res>
 
 /// Create a copy of Config
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? mouseNodes = null,Object? keyboardNodes = null,Object? pointerNodes = null,Object? touchpadNodes = null,Object? touchscreenNodes = null,Object? deviceRules = null,Object? mouseSpeed = freezed,Object? touchpadSpeed = freezed,Object? touchscreenSpeed = freezed,Object? globalSettings = null,Object? extra = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? mouseEntries = null,Object? keyboardEntries = null,Object? pointerEntries = null,Object? touchpadEntries = null,Object? touchscreenEntries = null,Object? deviceRules = null,Object? mouseSpeed = freezed,Object? touchpadSpeed = freezed,Object? touchscreenSpeed = freezed,Object? globalSettings = null,Object? extra = null,}) {
   return _then(_Config(
-mouseNodes: null == mouseNodes ? _self._mouseNodes : mouseNodes // ignore: cast_nullable_to_non_nullable
-as List<GestureNode>,keyboardNodes: null == keyboardNodes ? _self._keyboardNodes : keyboardNodes // ignore: cast_nullable_to_non_nullable
-as List<GestureNode>,pointerNodes: null == pointerNodes ? _self._pointerNodes : pointerNodes // ignore: cast_nullable_to_non_nullable
-as List<GestureNode>,touchpadNodes: null == touchpadNodes ? _self._touchpadNodes : touchpadNodes // ignore: cast_nullable_to_non_nullable
-as List<GestureNode>,touchscreenNodes: null == touchscreenNodes ? _self._touchscreenNodes : touchscreenNodes // ignore: cast_nullable_to_non_nullable
-as List<GestureNode>,deviceRules: null == deviceRules ? _self._deviceRules : deviceRules // ignore: cast_nullable_to_non_nullable
+mouseEntries: null == mouseEntries ? _self._mouseEntries : mouseEntries // ignore: cast_nullable_to_non_nullable
+as List<GestureEntry>,keyboardEntries: null == keyboardEntries ? _self._keyboardEntries : keyboardEntries // ignore: cast_nullable_to_non_nullable
+as List<GestureEntry>,pointerEntries: null == pointerEntries ? _self._pointerEntries : pointerEntries // ignore: cast_nullable_to_non_nullable
+as List<GestureEntry>,touchpadEntries: null == touchpadEntries ? _self._touchpadEntries : touchpadEntries // ignore: cast_nullable_to_non_nullable
+as List<GestureEntry>,touchscreenEntries: null == touchscreenEntries ? _self._touchscreenEntries : touchscreenEntries // ignore: cast_nullable_to_non_nullable
+as List<GestureEntry>,deviceRules: null == deviceRules ? _self._deviceRules : deviceRules // ignore: cast_nullable_to_non_nullable
 as List<DeviceRule>,mouseSpeed: freezed == mouseSpeed ? _self.mouseSpeed : mouseSpeed // ignore: cast_nullable_to_non_nullable
 as SpeedSettings?,touchpadSpeed: freezed == touchpadSpeed ? _self.touchpadSpeed : touchpadSpeed // ignore: cast_nullable_to_non_nullable
 as SpeedSettings?,touchscreenSpeed: freezed == touchscreenSpeed ? _self.touchscreenSpeed : touchscreenSpeed // ignore: cast_nullable_to_non_nullable

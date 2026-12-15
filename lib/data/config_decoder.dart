@@ -15,7 +15,7 @@ import 'package:input_actions_editor/model/device_rule.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/model/finger_range.dart';
 import 'package:input_actions_editor/model/gesture.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/global_settings.dart';
 import 'package:input_actions_editor/model/keyboard_gesture.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
@@ -47,20 +47,23 @@ Config _decodeConfigText(String parseText) {
   final map = doc as YamlMap;
   final anchors = anchorNamesByOffset(parseText);
 
-  final mouseNodes = _parseDeviceNodes(
+  final mouseEntries = _parseDeviceNodes(
     map['mouse'],
     (m) => _parseMouseGesture(m, anchors),
   );
-  final keyboardNodes = _parseDeviceNodes(
+  final keyboardEntries = _parseDeviceNodes(
     map['keyboard'],
     _parseKeyboardGesture,
   );
-  final pointerNodes = _parseDeviceNodes(map['pointer'], _parsePointerGesture);
-  final touchpadNodes = _parseDeviceNodes(
+  final pointerEntries = _parseDeviceNodes(
+    map['pointer'],
+    _parsePointerGesture,
+  );
+  final touchpadEntries = _parseDeviceNodes(
     map['touchpad'],
     (m) => _parseTouchpadGesture(m, anchors),
   );
-  final touchscreenNodes = _parseDeviceNodes(
+  final touchscreenEntries = _parseDeviceNodes(
     map['touchscreen'],
     (m) => _parseTouchscreenGesture(m, anchors),
   );
@@ -87,11 +90,11 @@ Config _decodeConfigText(String parseText) {
   }
 
   return Config(
-    mouseNodes: mouseNodes,
-    keyboardNodes: keyboardNodes,
-    pointerNodes: pointerNodes,
-    touchpadNodes: touchpadNodes,
-    touchscreenNodes: touchscreenNodes,
+    mouseEntries: mouseEntries,
+    keyboardEntries: keyboardEntries,
+    pointerEntries: pointerEntries,
+    touchpadEntries: touchpadEntries,
+    touchscreenEntries: touchscreenEntries,
     deviceRules: deviceRules,
     mouseSpeed: mouseSpeed,
     touchpadSpeed: touchpadSpeed,
@@ -118,7 +121,7 @@ const _sharedKeys = {
   'lock_pointer',
 };
 
-/// Other group keys go to [GestureGroupNode.extra]; `type` to each gesture.
+/// Other group keys go to [GestureGroup.extra]; `type` to each gesture.
 const Set<String> _groupNodeKeys = {
   'gestures',
   'conditions',
@@ -140,7 +143,7 @@ const Set<String> _triggerKeys = {
 };
 
 /// Any item with `gestures:` is a group, typed or not, as `parseTriggerList`.
-List<GestureNode> _parseDeviceNodes(
+List<GestureEntry> _parseDeviceNodes(
   dynamic deviceNode,
   Gesture? Function(YamlMap) parseGesture,
 ) {
@@ -148,14 +151,14 @@ List<GestureNode> _parseDeviceNodes(
   final gesturesNode = deviceNode['gestures'];
   if (gesturesNode is! YamlList) return const [];
 
-  final legacyRefs = Map<GestureNode, String>.identity();
+  final legacyRefs = Map<GestureEntry, String>.identity();
 
-  List<GestureNode> walk(
+  List<GestureEntry> walk(
     YamlList list,
     Map<String, YamlNode> inherited,
     Set<String> shared,
   ) {
-    final out = <GestureNode>[];
+    final out = <GestureEntry>[];
     for (final item in list) {
       if (item is! YamlMap) continue;
       if (item.containsKey('gestures')) {
@@ -176,7 +179,7 @@ List<GestureNode> _parseDeviceNodes(
         }
         final sub = item['gestures'];
         out.add(
-          GestureNode.group(
+          GestureEntry.group(
             name: yamlString(_editorValue(item, 'name')) ?? '',
             enabled: yamlBool(_editorValue(item, 'enabled')) ?? true,
             conditions: item.containsKey('conditions')
@@ -218,7 +221,7 @@ List<GestureNode> _parseDeviceNodes(
         for (final key in item.keys.whereType<String>())
           if (!_triggerKeys.contains(key)) key: plainYamlValue(item[key]),
       };
-      final node = GestureNode.leaf(
+      final node = GestureEntry.single(
         extra.isEmpty ? g : g.withCommon(g.common.copyWith(extra: extra)),
       );
       final legacyGroup = yamlString(item['group']);
@@ -272,26 +275,26 @@ final class _InheritingNodes extends UnmodifiableMapBase<dynamic, YamlNode> {
 /// nesting: each legacy group materializes at its first member's position
 /// with all members as children; memberless defs append as empty groups so
 /// they survive the round-trip. Refs to undefined groups are dropped.
-List<GestureNode> _migrateLegacyGroups(
-  List<GestureNode> nodes,
+List<GestureEntry> _migrateLegacyGroups(
+  List<GestureEntry> nodes,
   dynamic groupsNode,
-  Map<GestureNode, String> legacyRefs,
+  Map<GestureEntry, String> legacyRefs,
 ) {
   if (groupsNode is! YamlList) return nodes;
-  final defs = <String, GestureGroupNode>{};
+  final defs = <String, GestureGroup>{};
   for (final item in groupsNode) {
     if (item is! YamlMap) continue;
     final id = yamlString(item['id']);
     final name = yamlString(item['name']);
     if (id == null || name == null) continue;
-    defs[id] = GestureGroupNode(
+    defs[id] = GestureGroup(
       name: name,
       enabled: yamlBool(item['enabled']) ?? true,
     );
   }
   if (defs.isEmpty) return nodes;
 
-  final members = <String, List<GestureNode>>{};
+  final members = <String, List<GestureEntry>>{};
   for (final entry in legacyRefs.entries) {
     if (defs.containsKey(entry.value)) {
       members.putIfAbsent(entry.value, () => []).add(entry.key);
@@ -299,7 +302,7 @@ List<GestureNode> _migrateLegacyGroups(
   }
 
   final emitted = <String>{};
-  final out = <GestureNode>[];
+  final out = <GestureEntry>[];
   for (final node in nodes) {
     final ref = legacyRefs[node];
     if (ref == null || !defs.containsKey(ref)) {

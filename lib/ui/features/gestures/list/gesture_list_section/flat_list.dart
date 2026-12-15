@@ -13,10 +13,10 @@ List<_FlatItem> _buildFlatList(
   final items = <_FlatItem>[];
   for (final device in DeviceType.values) {
     var index = 0;
-    void walk(List<GestureNode> nodes, int? groupKey) {
+    void walk(List<GestureEntry> nodes, int? groupKey) {
       for (final node in nodes) {
         switch (node) {
-          case GestureLeaf(:final gesture):
+          case SingleGesture(:final gesture):
             items.add(
               _GestureRowItem(
                 device: device,
@@ -25,13 +25,13 @@ List<_FlatItem> _buildFlatList(
                 editId: gesture.common.editId,
               ),
             );
-          case GestureGroupNode(:final editId, :final children):
+          case GestureGroup(:final editId, :final children):
             walk(children, editId);
         }
       }
     }
 
-    walk(config.nodesForDevice(device), null);
+    walk(config.entriesForDevice(device), null);
   }
   return items;
 }
@@ -46,21 +46,21 @@ List<_FlatItem> _buildDeviceFlatList(
   final items = <_FlatItem>[];
   var configIndex = 0;
 
-  int subtreeCount(GestureGroupNode group) => group.gestures.length;
+  int subtreeCount(GestureGroup group) => group.gestures.length;
 
   void walk(
-    List<GestureNode> nodes,
+    List<GestureEntry> nodes,
     int depth,
     int? parentKey,
     List<bool> chain, {
     required bool anyAncestorCollapsed,
   }) {
-    final rowTotal = nodes.whereType<GestureLeaf>().length;
+    final rowTotal = nodes.whereType<SingleGesture>().length;
     var rowCounter = 0;
     for (final (childIndex, node) in nodes.indexed) {
       final hasNext = childIndex < nodes.length - 1;
       switch (node) {
-        case GestureLeaf(:final gesture):
+        case SingleGesture(:final gesture):
           final localIndex = rowCounter++;
           items.add(
             _GestureRowItem(
@@ -78,7 +78,7 @@ List<_FlatItem> _buildDeviceFlatList(
               ancestorContinues: depth == 0 ? const [] : [...chain, hasNext],
             ),
           );
-        case GestureGroupNode():
+        case GestureGroup():
           final groupKey = node.editId ?? -1;
           final isCollapsed = collapsedGroups.contains(groupKey);
           items.add(
@@ -108,7 +108,7 @@ List<_FlatItem> _buildDeviceFlatList(
   }
 
   walk(
-    config.nodesForDevice(device),
+    config.entriesForDevice(device),
     0,
     null,
     const [],
@@ -119,15 +119,15 @@ List<_FlatItem> _buildDeviceFlatList(
 
 /// Every group editId in [device]'s tree, nested ones included.
 Iterable<int> _groupKeysOf(Config config, DeviceType device) sync* {
-  Iterable<int> walk(List<GestureNode> nodes) sync* {
+  Iterable<int> walk(List<GestureEntry> nodes) sync* {
     for (final node in nodes) {
-      if (node is! GestureGroupNode) continue;
+      if (node is! GestureGroup) continue;
       if (node.editId case final key?) yield key;
       yield* walk(node.children);
     }
   }
 
-  yield* walk(config.nodesForDevice(device));
+  yield* walk(config.entriesForDevice(device));
 }
 
 /// EditIds of the groups enclosing `items[index]`, outermost first.

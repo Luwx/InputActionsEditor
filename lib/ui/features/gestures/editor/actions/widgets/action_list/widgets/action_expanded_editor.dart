@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:forui/forui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart'
-    show changedActionFields;
 import 'package:input_actions_editor/model/action.dart'
     show ActionGroup, TriggerAction;
 import 'package:input_actions_editor/store/edit_reveal_provider.dart';
@@ -90,17 +88,12 @@ class ActionExpandedEditor extends HookConsumerWidget {
 
     final reveal = ref.watch(editRevealProvider);
     useEffect(() {
-      if (reveal == null ||
-          reveal.gesture != actionLocation.gesture ||
-          reveal.actionEditId != actionLocation.editId) {
+      if (reveal == null || reveal.actionEditId != actionLocation.editId) {
         return null;
       }
-      final changed = changedActionFields(
-        reveal.before,
-        reveal.after,
-        actionLocation,
-      );
-      if (accordionFields.any((field) => changed.contains(field.dirtyField))) {
+      if (reveal.changed(actionLocation.editId, [
+        for (final field in accordionFields) field.field,
+      ])) {
         optionsExpanded.value = true;
       }
       return null;

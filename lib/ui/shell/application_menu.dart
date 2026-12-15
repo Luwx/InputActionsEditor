@@ -9,7 +9,6 @@ import 'package:input_actions_editor/app_state/navigation/app_destination.dart';
 import 'package:input_actions_editor/app_state/navigation/nav_controller.dart';
 import 'package:input_actions_editor/domain/edit/edit_scope.dart';
 import 'package:input_actions_editor/model/effective_config_values.dart';
-import 'package:input_actions_editor/projections/dirty_providers.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
 import 'package:input_actions_editor/ui/common/about_input_actions_dialog.dart';
 import 'package:input_actions_editor/ui/common/edit_shortcuts.dart';

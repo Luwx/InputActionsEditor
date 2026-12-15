@@ -202,15 +202,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.7.14"
-  edit_schema_generator:
-    dependency: "direct main"
-    description:
-      path: edit_schema_generator
-      ref: HEAD
-      resolved-ref: "304b32e0e66456b5d8d3f92b77627939b8f886cc"
-      url: "https://github.com/Luwx/dart_generators"
-    source: git
-    version: "0.0.11"
   equatable:
     dependency: "direct main"
     description:
@@ -578,15 +569,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.18.0"
-  meta_generator:
-    dependency: "direct main"
-    description:
-      path: meta_generator
-      ref: HEAD
-      resolved-ref: "304b32e0e66456b5d8d3f92b77627939b8f886cc"
-      url: "https://github.com/Luwx/dart_generators"
-    source: git
-    version: "0.1.0"
   mime:
     dependency: transitive
     description:

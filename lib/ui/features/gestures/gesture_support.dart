@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/config_queries.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/model/gesture.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/touchpad_gesture.dart';
 import 'package:input_actions_editor/model/touchscreen_gesture.dart';
@@ -71,17 +72,17 @@ List<GestureLocation> visibleGestureOrder(
 
   void walk(
     DeviceType device,
-    List<GestureNode> nodes, {
+    List<GestureEntry> nodes, {
     required bool hidden,
   }) {
     for (final node in nodes) {
       switch (node) {
-        case GestureLeaf(:final gesture):
+        case SingleGesture(:final gesture):
           if (hidden) continue;
           if (gesture.common.editId case final editId?) {
             locations.add(GestureLocation(device: device, editId: editId));
           }
-        case GestureGroupNode(:final editId, :final children):
+        case GestureGroup(:final editId, :final children):
           walk(
             device,
             children,
@@ -94,7 +95,7 @@ List<GestureLocation> visibleGestureOrder(
   }
 
   for (final device in filter != null ? [filter] : DeviceType.values) {
-    walk(device, config.nodesForDevice(device), hidden: false);
+    walk(device, config.entriesForDevice(device), hidden: false);
   }
   return locations;
 }

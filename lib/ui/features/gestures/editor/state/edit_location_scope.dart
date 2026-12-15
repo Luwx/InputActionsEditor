@@ -1,18 +1,11 @@
-import 'package:edit_schema_generator/edit_schema_generator.dart';
+import 'package:edit_tree/edit_tree.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:input_actions_editor/domain/diff/dirty_semantics.dart';
-import 'package:input_actions_editor/domain/edit/edit_scope.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
-import 'package:input_actions_editor/model/config.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/ui/helpers/editable_field.dart';
-
-typedef GestureSchemaField<T> =
-    GeneratedEditField<Config, GestureLocation, T, Lens<Config, T>>;
-typedef GroupSchemaField<T> =
-    GeneratedEditField<Config, GestureGroupLocation, T, Lens<Config, T>>;
 
 class EditLocationScope extends InheritedWidget {
   const EditLocationScope({
@@ -42,7 +35,7 @@ class EditLocationScope extends InheritedWidget {
 
   static GestureLocation gestureOf(BuildContext context) {
     final scope = maybeOf(context);
-    final location = scope?.gesture ?? scope?.action?.gesture;
+    final location = scope?.gesture;
     if (location == null) {
       throw FlutterError(
         'No GestureLocation found. Wrap this subtree in EditLocationScope.',
@@ -54,7 +47,7 @@ class EditLocationScope extends InheritedWidget {
   static DeviceType? deviceOf(BuildContext context) {
     final scope = maybeOf(context);
     return scope?.group?.device ??
-        (scope?.gesture ?? scope?.action?.gesture)?.device ??
+        scope?.gesture?.device ??
         scope?.bulk?.firstOrNull?.device;
   }
 
@@ -82,92 +75,49 @@ extension EditLocationContext on BuildContext {
 }
 
 extension ScopedFieldAccess on WidgetRef {
+  /// Across the selection on the bulk-edit page.
   EditableField<T> gestureField<T>(
     BuildContext context,
-    Lens<Config, T> Function(GestureLocation location) lensFor, {
+    GestureField<T> field, {
     DirtyMarkState? dirty,
-    T Function()? fallbackValue,
+    T Function()? fallback,
   }) {
     final bulk = EditLocationScope.maybeOf(context)?.bulk;
-    if (bulk != null) {
-      return bulkField<T>(bulk, lensFor, fallbackValue: fallbackValue);
-    }
+    if (bulk != null) return bulkField<T>(bulk, field, fallback: fallback);
     final location = context.gestureLocation;
-    return this.field<T>(
-      lensFor(location),
+    return bind(
+      location.editId,
+      field,
       dirty: dirty,
-      fallbackValue: fallbackValue,
-      scope: const GesturesScope(),
-      canRead: (config) => gestureAt(config, location) != null,
+      fallback: fallback,
     );
   }
 
   EditableField<T> actionField<T>(
     BuildContext context,
-    Lens<Config, T> Function(ActionLocation location) lensFor, {
+    ActionField<T> field, {
     DirtyMarkState? dirty,
-    T Function()? fallbackValue,
+    T Function()? fallback,
   }) {
     final location = context.actionLocation;
-    return this.field<T>(
-      lensFor(location),
+    return bind(
+      location.editId,
+      field,
       dirty: dirty,
-      fallbackValue: fallbackValue,
-      scope: const GesturesScope(),
-      canRead: (config) => actionAt(config, location) != null,
+      fallback: fallback,
     );
   }
 
   /// Null when the scope has no counterpart among [field] and [groupField].
-  SchemaEditableField<T>? scopedSchemaField<T>(
+  EditableField<T>? scopedField<T>(
     BuildContext context, {
-    GestureSchemaField<T>? field,
-    GroupSchemaField<T>? groupField,
+    GestureField<T>? field,
+    GroupField<T>? groupField,
   }) {
     final group = EditLocationScope.maybeOf(context)?.group;
     if (group != null) {
-      if (groupField == null) return null;
-      return schemaField(
-        groupField,
-        location: group,
-        scope: const GesturesScope(),
-        canRead: (config) => gestureGroupAt(config, group) != null,
-      );
+      return groupField == null ? null : this.groupField(group, groupField);
     }
-    return field == null ? null : gestureSchemaField(context, field);
-  }
-
-  SchemaEditableField<T> gestureSchemaField<T>(
-    BuildContext context,
-    GeneratedEditField<Config, GestureLocation, T, Lens<Config, T>> field, {
-    DirtyMarkState? dirty,
-  }) {
-    final bulk = EditLocationScope.maybeOf(context)?.bulk;
-    if (bulk != null) {
-      return bulkSchemaField<T>(bulk, field);
-    }
-    final location = context.gestureLocation;
-    return schemaField(
-      field,
-      location: location,
-      dirty: dirty,
-      scope: const GesturesScope(),
-      canRead: (config) => gestureAt(config, location) != null,
-    );
-  }
-
-  SchemaEditableField<T> actionSchemaField<T>(
-    BuildContext context,
-    GeneratedEditField<Config, ActionLocation, T, Lens<Config, T>> field, {
-    DirtyMarkState? dirty,
-  }) {
-    final location = context.actionLocation;
-    return schemaField(
-      field,
-      location: location,
-      dirty: dirty,
-      scope: const GesturesScope(),
-      canRead: (config) => actionAt(config, location) != null,
-    );
+    return field == null ? null : gestureField(context, field);
   }
 }

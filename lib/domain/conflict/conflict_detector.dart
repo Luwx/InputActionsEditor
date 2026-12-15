@@ -1,13 +1,12 @@
 import 'package:input_actions_editor/domain/conditions/condition_value_codec.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart'
-    show GestureLocation;
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/domain/inheritance/group_inheritance.dart';
 import 'package:input_actions_editor/model/condition.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/model/finger_range.dart';
 import 'package:input_actions_editor/model/gesture_conflict.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/keyboard_gesture.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/touchpad_gesture.dart';
@@ -38,21 +37,21 @@ List<GestureConflict> detectConflicts(Config config) {
       ..._detectForDevice(
         device,
         effective.gesturesForDevice(device),
-        _chainKeysForDevice(effective.nodesForDevice(device)),
-        _idsInDisabledGroups(effective.nodesForDevice(device)),
+        _chainKeysForDevice(effective.entriesForDevice(device)),
+        _idsInDisabledGroups(effective.entriesForDevice(device)),
       ),
   ];
 }
 
-Set<int> _idsInDisabledGroups(List<GestureNode> nodes) {
+Set<int> _idsInDisabledGroups(List<GestureEntry> nodes) {
   final result = <int>{};
-  void walk(List<GestureNode> level, {required bool disabled}) {
+  void walk(List<GestureEntry> level, {required bool disabled}) {
     for (final node in level) {
       switch (node) {
-        case GestureLeaf(:final gesture):
+        case SingleGesture(:final gesture):
           final id = gesture.common.editId;
           if (disabled && id != null) result.add(id);
-        case GestureGroupNode(:final enabled, :final children):
+        case GestureGroup(:final enabled, :final children):
           walk(children, disabled: disabled || !enabled);
       }
     }
@@ -66,15 +65,15 @@ Set<int> _idsInDisabledGroups(List<GestureNode> nodes) {
 /// conditions apply to every member, so they take part in the "same
 /// conditions" comparison exactly as if they were written on the gesture.
 /// Keyed by gesture editId.
-Map<int, String> _chainKeysForDevice(List<GestureNode> nodes) {
+Map<int, String> _chainKeysForDevice(List<GestureEntry> nodes) {
   final result = <int, String>{};
-  void walk(List<GestureNode> level, String chain) {
+  void walk(List<GestureEntry> level, String chain) {
     for (final node in level) {
       switch (node) {
-        case GestureLeaf(:final gesture):
+        case SingleGesture(:final gesture):
           final id = gesture.common.editId;
           if (id != null && chain.isNotEmpty) result[id] = chain;
-        case GestureGroupNode(:final conditions, :final children):
+        case GestureGroup(:final conditions, :final children):
           final own = conditions == null ? '' : _conditionKey(conditions);
           walk(
             children,

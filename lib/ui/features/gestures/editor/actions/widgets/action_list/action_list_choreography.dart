@@ -16,16 +16,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:forui/forui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/model/action.dart';
-import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/store/edit_reveal_provider.dart';
 import 'package:input_actions_editor/ui/common/drag_cursor.dart';
-import 'package:input_actions_editor/ui/common/tree_list/auto_scroller.dart';
-import 'package:input_actions_editor/ui/common/tree_list/list_transitions.dart';
-import 'package:input_actions_editor/ui/common/tree_list/marquee_engine.dart';
-import 'package:input_actions_editor/ui/common/tree_list/tree_motion.dart';
-import 'package:input_actions_editor/ui/common/tree_list/tree_move.dart';
 import 'package:input_actions_editor/ui/common/use_drag_escape_cancel.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/state/action_editor_notifier.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/state/action_paste_request.dart';
@@ -34,6 +29,7 @@ import 'package:input_actions_editor/ui/features/gestures/editor/actions/widgets
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/widgets/action_list/action_scroll_anchor.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/widgets/action_trigger_fields.dart';
 import 'package:input_actions_editor/ui/l10n/context_ext.dart';
+import 'package:tree_list/tree_list.dart';
 
 /// Where a revealed row parks, as a fraction of the viewport.
 const double _revealAlignment = 0.1;
@@ -169,7 +165,6 @@ ActionListChoreography useActionListChoreography(
   ActionSource source, {
   required GlobalKey listKey,
 }) {
-  final location = source.gesture;
   final anchor = useActionScrollAnchor(context);
   final transitions = useListTransitions<ActionGhostRow>(context);
   ref.listen(actionListEditorProvider(source), (previous, next) {
@@ -178,7 +173,7 @@ ActionListChoreography useActionListChoreography(
   // Deliberately a notifier, not useState: a toggle must not rebuild the list.
   final expanded = useValueNotifier(
     useMemoized(
-      () => source.menuItem == null
+      () => source is! MenuItemActions
           ? <int>{}
           : {
               for (final row in ref.read(actionListEditorProvider(source)).rows)
@@ -658,28 +653,19 @@ ActionListChoreography useActionListChoreography(
     final actionEditId = target?.actionEditId;
     if (target == null ||
         actionEditId == null ||
-        target.gesture != location ||
         revealedTicket.value == target.ticket) {
       return null;
     }
     revealedTicket.value = target.ticket;
     // A move shows itself where it lands; opening the card of the group it
     // shuffled would bury the row that travelled.
-    if (_revealedAMove(target, source)) return null;
-    final changed = changedActionFields(
-      target.before,
-      target.after,
-      source.locationOf(actionEditId),
-    );
+    if (target.moved.isNotEmpty) return null;
     // The switch sits on the header, so its step has nothing to show inside.
-    if (changed.isNotEmpty && changed.every(_headerFields.contains)) {
-      return null;
-    }
+    if (target.changedOnly(actionEditId, actionEnabledField)) return null;
     // The rows for a freshly selected gesture land a frame later.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // The field marks and aims at itself; this only has to open the card.
-      final inThisList = rows().any((row) => row.editId == actionEditId);
-      if (context.mounted && inThisList) {
+      if (context.mounted && rows().any((row) => row.editId == actionEditId)) {
         unawaited(reveal(actionEditId, flash: false, scroll: false));
       }
     });
@@ -735,19 +721,6 @@ ActionListChoreography useActionListChoreography(
     move: move,
     resolve: resolve,
   );
-}
-
-const Set<ConfigDirtyField> _headerFields = {ConfigDirtyField.actionEnabled};
-
-bool _revealedAMove(EditReveal reveal, ActionSource source) {
-  List<TreeListNode<int>> nodes(Config config) => actionTreeNodes(
-    flattenActionRows(source, source.read(config) ?? const []),
-  );
-
-  return findMovedNodes(
-    nodes(reveal.before),
-    nodes(reveal.after),
-  ).isNotEmpty;
 }
 
 Map<int, Set<ActionTriggerOptionField>> _initialPinnedActionTriggerOptions(

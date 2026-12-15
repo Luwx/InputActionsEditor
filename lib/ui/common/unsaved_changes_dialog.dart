@@ -1,8 +1,7 @@
+import 'package:edit_tree/edit_tree.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
-import 'package:input_actions_editor/domain/diff/dirty_semantics.dart';
-import 'package:input_actions_editor/projections/dirty_providers.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
 import 'package:input_actions_editor/ui/common/app_dialog.dart';
 import 'package:input_actions_editor/ui/l10n/context_ext.dart';
@@ -13,8 +12,8 @@ enum SaveScope { settings, gestures }
 
 extension on SaveScope {
   DirtyMarkState dirtyState(WidgetRef ref) => switch (this) {
-    SaveScope.settings => ref.watch(settingsDirtyStateProvider),
-    SaveScope.gestures => ref.watch(gesturesDirtyStateProvider),
+    SaveScope.settings => ref.watchSession((s) => s.settingsDirty),
+    SaveScope.gestures => ref.watchSession((s) => s.gesturesDirty),
   };
 
   Future<void> save(ConfigController c) => switch (this) {

@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/state/edit_location_scope.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/trigger/sections/rotation_direction_select.dart';
@@ -13,22 +13,13 @@ class CircleSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final lensFor = switch (context.gestureLocation.device) {
-      DeviceType.touchpad => touchpadCircleDirectionLens,
-      DeviceType.touchscreen => touchscreenCircleDirectionLens,
-      _ => circleDirectionLens,
-    };
     final directionField = ref.gestureField(
       context,
-      lensFor,
-      fallbackValue: () => RotationDirection.any,
+      rotationDirectionField,
+      fallback: () => RotationDirection.any,
     );
     return RevealedField(
-      field: switch (context.gestureLocation.device) {
-        DeviceType.touchpad => ConfigDirtyField.touchpadCircleDirection,
-        DeviceType.touchscreen => ConfigDirtyField.touchscreenCircleDirection,
-        _ => ConfigDirtyField.circleDirection,
-      },
+      field: rotationDirectionField,
       child: RotationDirectionSelect(
         direction: directionField.value,
         onDirectionChanged: directionField.onChanged,

@@ -25,12 +25,12 @@ $GestureEditorStateCopyWith<GestureEditorState> get copyWith => _$GestureEditorS
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GestureEditorState&&const DeepCollectionEquality().equals(other.location, location)&&(identical(other.gesture, gesture) || other.gesture == gesture)&&(identical(other.common, common) || other.common == common)&&(identical(other.triggerDirtyState, triggerDirtyState) || other.triggerDirtyState == triggerDirtyState)&&(identical(other.savedGesture, savedGesture) || other.savedGesture == savedGesture));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GestureEditorState&&(identical(other.location, location) || other.location == location)&&(identical(other.gesture, gesture) || other.gesture == gesture)&&(identical(other.common, common) || other.common == common)&&(identical(other.triggerDirtyState, triggerDirtyState) || other.triggerDirtyState == triggerDirtyState)&&(identical(other.savedGesture, savedGesture) || other.savedGesture == savedGesture));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(location),gesture,common,triggerDirtyState,savedGesture);
+int get hashCode => Object.hash(runtimeType,location,gesture,common,triggerDirtyState,savedGesture);
 
 @override
 String toString() {
@@ -62,9 +62,9 @@ class _$GestureEditorStateCopyWithImpl<$Res>
 
 /// Create a copy of GestureEditorState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? location = freezed,Object? gesture = freezed,Object? common = freezed,Object? triggerDirtyState = null,Object? savedGesture = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? location = null,Object? gesture = freezed,Object? common = freezed,Object? triggerDirtyState = null,Object? savedGesture = freezed,}) {
   return _then(_self.copyWith(
-location: freezed == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
+location: null == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
 as GestureLocation,gesture: freezed == gesture ? _self.gesture : gesture // ignore: cast_nullable_to_non_nullable
 as Gesture?,common: freezed == common ? _self.common : common // ignore: cast_nullable_to_non_nullable
 as TriggerCommon?,triggerDirtyState: null == triggerDirtyState ? _self.triggerDirtyState : triggerDirtyState // ignore: cast_nullable_to_non_nullable
@@ -241,12 +241,12 @@ _$GestureEditorStateCopyWith<_GestureEditorState> get copyWith => __$GestureEdit
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GestureEditorState&&const DeepCollectionEquality().equals(other.location, location)&&(identical(other.gesture, gesture) || other.gesture == gesture)&&(identical(other.common, common) || other.common == common)&&(identical(other.triggerDirtyState, triggerDirtyState) || other.triggerDirtyState == triggerDirtyState)&&(identical(other.savedGesture, savedGesture) || other.savedGesture == savedGesture));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GestureEditorState&&(identical(other.location, location) || other.location == location)&&(identical(other.gesture, gesture) || other.gesture == gesture)&&(identical(other.common, common) || other.common == common)&&(identical(other.triggerDirtyState, triggerDirtyState) || other.triggerDirtyState == triggerDirtyState)&&(identical(other.savedGesture, savedGesture) || other.savedGesture == savedGesture));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(location),gesture,common,triggerDirtyState,savedGesture);
+int get hashCode => Object.hash(runtimeType,location,gesture,common,triggerDirtyState,savedGesture);
 
 @override
 String toString() {
@@ -278,9 +278,9 @@ class __$GestureEditorStateCopyWithImpl<$Res>
 
 /// Create a copy of GestureEditorState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? location = freezed,Object? gesture = freezed,Object? common = freezed,Object? triggerDirtyState = null,Object? savedGesture = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? location = null,Object? gesture = freezed,Object? common = freezed,Object? triggerDirtyState = null,Object? savedGesture = freezed,}) {
   return _then(_GestureEditorState(
-location: freezed == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
+location: null == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
 as GestureLocation,gesture: freezed == gesture ? _self.gesture : gesture // ignore: cast_nullable_to_non_nullable
 as Gesture?,common: freezed == common ? _self.common : common // ignore: cast_nullable_to_non_nullable
 as TriggerCommon?,triggerDirtyState: null == triggerDirtyState ? _self.triggerDirtyState : triggerDirtyState // ignore: cast_nullable_to_non_nullable

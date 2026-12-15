@@ -1,13 +1,10 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:input_actions_editor/model/condition.dart';
 import 'package:input_actions_editor/model/enums.dart';
-import 'package:meta_generator/meta_generator.dart';
 
 part 'action.freezed.dart';
-part 'action.g.dart';
 
 @freezed
-@withMeta
 abstract class TriggerAction with _$TriggerAction {
   const factory TriggerAction({
     required Action action,
@@ -23,13 +20,12 @@ abstract class TriggerAction with _$TriggerAction {
     String? id,
     int? limit,
 
-    /// In-memory identity, filled in by `assignEditIds`; never serialized.
+    /// The editing entity's id, in memory only; never serialized.
     int? editId,
   }) = _TriggerAction;
 }
 
 @freezed
-@withMeta
 sealed class Action with _$Action {
   const factory Action.command({required String command, bool? wait}) =
       CommandAction;
@@ -71,14 +67,13 @@ sealed class Action with _$Action {
 }
 
 @freezed
-@withMeta
 sealed class MenuItem with _$MenuItem {
   const factory MenuItem.action({
     @Default('') String text,
     String? icon,
     @Default([]) List<TriggerAction> actions,
 
-    /// In-memory identity, filled in by `assignEditIds`; never serialized.
+    /// The editing entity's id, in memory only; never serialized.
     int? editId,
   }) = ActionMenuItem;
 
@@ -96,7 +91,6 @@ sealed class MenuItem with _$MenuItem {
 }
 
 @freezed
-@withMeta
 abstract class TextSubstitutionRule with _$TextSubstitutionRule {
   const factory TextSubstitutionRule({
     required String regex,
@@ -105,7 +99,6 @@ abstract class TextSubstitutionRule with _$TextSubstitutionRule {
 }
 
 @freezed
-@withMeta
 sealed class DynamicText with _$DynamicText {
   const factory DynamicText.literal(String text) = LiteralText;
 
@@ -115,7 +108,6 @@ sealed class DynamicText with _$DynamicText {
 enum InputDevice { keyboard, mouse }
 
 @freezed
-@withMeta
 abstract class InputEntry with _$InputEntry {
   const factory InputEntry({
     required InputDevice device,
@@ -127,7 +119,6 @@ abstract class InputEntry with _$InputEntry {
 /// set; anything it does not recognise stays a [RawInputToken] so an
 /// unfamiliar config still round-trips.
 @freezed
-@withMeta
 sealed class InputToken with _$InputToken {
   const factory InputToken.press(String key) = PressInputToken;
 

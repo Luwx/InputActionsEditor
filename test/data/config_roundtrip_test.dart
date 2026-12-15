@@ -11,7 +11,7 @@ import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/device_rule.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/model/finger_range.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/global_settings.dart';
 import 'package:input_actions_editor/model/keyboard_gesture.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
@@ -61,7 +61,7 @@ mouse:
         extra: {'threshold': '10', 'direction': 'up', 'custom': 1},
       ),
     );
-    final config = Config(mouseNodes: [GestureNode.leaf(edited)]);
+    final config = Config(mouseEntries: [GestureEntry.single(edited)]);
     for (final original in ['', encodeConfig(config, '')]) {
       final saved = loadYaml(encodeConfig(config, original)) as YamlMap;
       final map = (saved['mouse']['gestures'] as YamlList).single as YamlMap;
@@ -232,8 +232,8 @@ $device:
   group('programmatic round-trip (build -> encode -> decode)', () {
     test('a hand-built config survives encode + decode', () {
       const config = Config(
-        mouseNodes: [
-          GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(
             StrokeGesture(
               common: TriggerCommon(
                 name: 'Stroke',
@@ -244,7 +244,7 @@ $device:
               strokes: [Stroke('AAA==')],
             ),
           ),
-          GestureNode.leaf(
+          GestureEntry.single(
             SwipeGesture(
               common: TriggerCommon(
                 name: 'Swipe',
@@ -274,8 +274,8 @@ $device:
             ),
           ),
         ],
-        keyboardNodes: [
-          GestureNode.leaf(
+        keyboardEntries: [
+          GestureEntry.single(
             ShortcutGesture(
               common: TriggerCommon(
                 name: 'Copy',
@@ -289,11 +289,13 @@ $device:
             ),
           ),
         ],
-        pointerNodes: [
-          GestureNode.leaf(HoverGesture(common: TriggerCommon(name: 'Hover'))),
+        pointerEntries: [
+          GestureEntry.single(
+            HoverGesture(common: TriggerCommon(name: 'Hover')),
+          ),
         ],
-        touchpadNodes: [
-          GestureNode.leaf(
+        touchpadEntries: [
+          GestureEntry.single(
             TouchpadPinchGesture(
               common: TriggerCommon(
                 actions: [
@@ -309,15 +311,15 @@ $device:
               direction: PinchDirection.inward,
             ),
           ),
-          GestureNode.leaf(
+          GestureEntry.single(
             TouchpadTapGesture(
               common: TriggerCommon(),
               fingers: FingerRange(min: 3, max: 3),
             ),
           ),
         ],
-        touchscreenNodes: [
-          GestureNode.leaf(
+        touchscreenEntries: [
+          GestureEntry.single(
             TouchscreenSwipeGesture(
               common: TriggerCommon(
                 actions: [
@@ -373,23 +375,25 @@ $device:
       // What round-trips is the structure itself: name, enabled, membership
       // by containment, and (empty) groups.
       const config = Config(
-        mouseNodes: [
-          GestureNode.group(
+        mouseEntries: [
+          GestureEntry.group(
             name: 'Group One',
-            children: [GestureNode.leaf(PressGesture(common: TriggerCommon()))],
+            children: [
+              GestureEntry.single(PressGesture(common: TriggerCommon())),
+            ],
           ),
-          GestureNode.group(name: 'Group Two', enabled: false),
+          GestureEntry.group(name: 'Group Two', enabled: false),
         ],
       );
 
       final decoded = decodeConfig(encodeConfig(config, ''));
       final byName = {
-        for (final g in decoded.mouseNodes.whereType<GestureGroupNode>())
+        for (final g in decoded.mouseEntries.whereType<GestureGroup>())
           g.name: g,
       };
       expect(byName.keys, containsAll(['Group One', 'Group Two']));
       expect(byName['Group Two']!.enabled, isFalse);
-      expect(byName['Group One']!.children.single, isA<GestureLeaf>());
+      expect(byName['Group One']!.children.single, isA<SingleGesture>());
     });
 
     test('legacy groups:/group: keys migrate to nesting on save', () {
@@ -413,11 +417,16 @@ mouse:
       expect(encoded.contains('group:'), isFalse);
 
       final decoded = decodeConfig(encoded);
-      final group = decoded.mouseNodes.whereType<GestureGroupNode>().single;
+      final group = decoded.mouseEntries.whereType<GestureGroup>().single;
       expect(group.name, 'Navigation');
       expect(group.gestures.single.common.name, 'A');
       expect(
-        decoded.mouseNodes.whereType<GestureLeaf>().single.gesture.common.name,
+        decoded.mouseEntries
+            .whereType<SingleGesture>()
+            .single
+            .gesture
+            .common
+            .name,
         'B',
       );
 
@@ -447,18 +456,20 @@ touchpad:
 
     test('a disabled group comes back disabled from its comment', () {
       const config = Config(
-        mouseNodes: [
-          GestureNode.group(
+        mouseEntries: [
+          GestureEntry.group(
             name: 'Nav',
             enabled: false,
-            children: [GestureNode.leaf(PressGesture(common: TriggerCommon()))],
+            children: [
+              GestureEntry.single(PressGesture(common: TriggerCommon())),
+            ],
           ),
         ],
       );
       final encoded = encodeConfig(config, '');
       expect(loadYaml(encoded)['mouse']['gestures'], isNull);
 
-      final group = decodeConfig(encoded).mouseNodes.single as GestureGroupNode;
+      final group = decodeConfig(encoded).mouseEntries.single as GestureGroup;
       expect(group.name, 'Nav');
       expect(group.enabled, isFalse);
       expect(encodeConfig(decodeConfig(encoded), encoded), encoded);
@@ -474,7 +485,7 @@ mouse:
         - type: press
 ''';
       final decoded = decodeConfig(original);
-      final group = decoded.mouseNodes.single as GestureGroupNode;
+      final group = decoded.mouseEntries.single as GestureGroup;
       expect(group.name, 'Nav');
       expect(group.extra, isEmpty);
       expect(decoded.mouseGestures.single.common.name, isNull);
@@ -513,8 +524,7 @@ mouse:
       gestures:
         - type: press
 ''';
-      final group =
-          decodeConfig(original).mouseNodes.single as GestureGroupNode;
+      final group = decodeConfig(original).mouseEntries.single as GestureGroup;
       expect(group.name, 'Nav');
       expect(group.enabled, isFalse);
       expect(group.extra, isEmpty);
@@ -547,9 +557,9 @@ mouse:
 ''';
       final decoded = decodeConfig(original);
       // Drop the groups but keep the gesture.
-      final cleared = decoded.withNodesForDevice(
+      final cleared = decoded.withEntriesForDevice(
         DeviceType.mouse,
-        decoded.mouseNodes.whereType<GestureLeaf>().toList(),
+        decoded.mouseEntries.whereType<SingleGesture>().toList(),
       );
       final encoded = encodeConfig(cleared, original);
 
@@ -576,7 +586,9 @@ keyboard:
     - type: shortcut
       shortcut: [leftctrl+c]
 ''';
-      final emptied = decodeConfig(original).copyWith(keyboardNodes: const []);
+      final emptied = decodeConfig(
+        original,
+      ).copyWith(keyboardEntries: const []);
       final encoded = encodeConfig(emptied, original);
       expect(decodeConfig(encoded).keyboardGestures, isEmpty);
     });
@@ -584,7 +596,9 @@ keyboard:
     test('omits empty optional device sections', () {
       final encoded = encodeConfig(
         const Config(
-          mouseNodes: [GestureNode.leaf(PressGesture(common: TriggerCommon()))],
+          mouseEntries: [
+            GestureEntry.single(PressGesture(common: TriggerCommon())),
+          ],
         ),
         '',
       );
@@ -624,7 +638,7 @@ mouse:
       final config2 = decodeConfig(yaml1);
       // The single-element condition list normalizes to its bare child on the
       // first encode (decode-only sugar); the content is unchanged.
-      final groupNode = config2.mouseNodes.single as GestureGroupNode;
+      final groupNode = config2.mouseEntries.single as GestureGroup;
       expect(
         groupNode.conditions,
         const VariableCondition(
@@ -663,10 +677,10 @@ mouse:
       final yaml1 = encodeConfig(config1, original);
       final config2 = decodeConfig(yaml1);
       expect(config2.mouseGestures.single.common.name, 'Deep');
-      final outer = config2.mouseNodes.single as GestureGroupNode;
-      final middle = outer.children.single as GestureGroupNode;
-      final inner = middle.children.single as GestureGroupNode;
-      expect(inner.children.single, isA<GestureLeaf>());
+      final outer = config2.mouseEntries.single as GestureGroup;
+      final middle = outer.children.single as GestureGroup;
+      final inner = middle.children.single as GestureGroup;
+      expect(inner.children.single, isA<SingleGesture>());
       expect(encodeConfig(config2, yaml1), yaml1);
     });
 
@@ -685,7 +699,7 @@ mouse:
       final encoded = encodeConfig(decodeConfig(original), original);
       final group = decodeConfig(
         encoded,
-      ).mouseNodes.whereType<GestureGroupNode>().single;
+      ).mouseEntries.whereType<GestureGroup>().single;
       expect(group.id, 'shared');
       expect(group.resumeTimeout, 250);
       expect(group.blockEvents, false);
@@ -711,8 +725,8 @@ mouse:
             name: AlsoIn
 ''';
       final config = decodeConfig(original);
-      final group = config.mouseNodes.single as GestureGroupNode;
-      final edited = config.withNodesForDevice(DeviceType.mouse, [
+      final group = config.mouseEntries.single as GestureGroup;
+      final edited = config.withEntriesForDevice(DeviceType.mouse, [
         group.children.first,
         group.copyWith(children: group.children.sublist(1)),
       ]);
@@ -721,15 +735,11 @@ mouse:
       final reDecoded = decodeConfig(encoded);
       expect(reDecoded.mouseGestures.length, 2);
       expect(
-        (reDecoded.mouseNodes.first as GestureLeaf).gesture.common.name,
+        (reDecoded.mouseEntries.first as SingleGesture).gesture.common.name,
         'In',
       );
       expect(
-        (reDecoded.mouseNodes[1] as GestureGroupNode)
-            .gestures
-            .single
-            .common
-            .name,
+        (reDecoded.mouseEntries[1] as GestureGroup).gestures.single.common.name,
         'AlsoIn',
       );
     });
@@ -756,9 +766,9 @@ mouse:
           mouse_buttons: [ forward ]
 ''';
 
-    GestureGroupNode strokeGroupOf(Config config) =>
-        (config.mouseNodes.single as GestureGroupNode).children.first
-            as GestureGroupNode;
+    GestureGroup strokeGroupOf(Config config) =>
+        (config.mouseEntries.single as GestureGroup).children.first
+            as GestureGroup;
 
     test('children take the keys the group hands down', () {
       final config = decodeConfig(original);
@@ -792,9 +802,9 @@ mouse:
       'a child moved out of the group keeps its type, not the group keys',
       () {
         final config = decodeConfig(original);
-        final app = config.mouseNodes.single as GestureGroupNode;
+        final app = config.mouseEntries.single as GestureGroup;
         final strokeGroup = strokeGroupOf(config);
-        final edited = config.withNodesForDevice(DeviceType.mouse, [
+        final edited = config.withEntriesForDevice(DeviceType.mouse, [
           strokeGroup.children.first,
           app.copyWith(
             children: [
@@ -810,7 +820,7 @@ mouse:
         expect((moved as YamlMap).containsKey('mouse_buttons'), isFalse);
 
         final gesture =
-            (decodeConfig(encoded).mouseNodes.first as GestureLeaf).gesture
+            (decodeConfig(encoded).mouseEntries.first as SingleGesture).gesture
                 as StrokeGesture;
         expect(gesture.strokes, const [Stroke('MGQA0DMnPMwwAGQA')]);
       },
@@ -869,14 +879,16 @@ mouse:
     test('another type joining a group puts the type back on each', () {
       final config = decodeConfig(original);
       final strokeGroup = strokeGroupOf(config);
-      final app = config.mouseNodes.single as GestureGroupNode;
-      final edited = config.withNodesForDevice(DeviceType.mouse, [
+      final app = config.mouseEntries.single as GestureGroup;
+      final edited = config.withEntriesForDevice(DeviceType.mouse, [
         app.copyWith(
           children: [
             strokeGroup.copyWith(
               children: [
                 ...strokeGroup.children,
-                const GestureNode.leaf(PressGesture(common: TriggerCommon())),
+                const GestureEntry.single(
+                  PressGesture(common: TriggerCommon()),
+                ),
               ],
             ),
             ...app.children.skip(1),
@@ -931,8 +943,8 @@ mouse:
         enabled: false,
       );
       final edited = decoded.copyWith(
-        mouseNodes: [
-          GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(
             decoded.mouseGestures.single.withCommon(
               decoded.mouseGestures.single.common.copyWith(
                 actions: [
@@ -973,8 +985,8 @@ mouse:
       final decoded = decodeConfig(original);
       final gesture = decoded.mouseGestures.single;
       final edited = decoded.copyWith(
-        mouseNodes: [
-          GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(
             gesture.withCommon(gesture.common.copyWith(threshold: '7')),
           ),
         ],
@@ -1001,8 +1013,8 @@ mouse:
       final decoded = decodeConfig(original);
       final gesture = decoded.mouseGestures.single;
       final edited = decoded.copyWith(
-        mouseNodes: [
-          GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(
             gesture.withCommon(gesture.common.copyWith(threshold: '7')),
           ),
         ],
@@ -1047,8 +1059,8 @@ mouse:
       final decoded = decodeConfig(original);
       final gesture = decoded.mouseGestures.single;
       final edited = decoded.copyWith(
-        mouseNodes: [
-          GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(
             gesture.withCommon(gesture.common.copyWith(threshold: '7')),
           ),
         ],
@@ -1122,9 +1134,9 @@ touchpad:
       );
 
       final tap = decoded.touchpadGestures.last as TouchpadTapGesture;
-      final edited = decoded.withNodesForDevice(DeviceType.touchpad, [
-        GestureNode.leaf(decoded.touchpadGestures.first),
-        GestureNode.leaf(tap.copyWith(fingers: null)),
+      final edited = decoded.withEntriesForDevice(DeviceType.touchpad, [
+        GestureEntry.single(decoded.touchpadGestures.first),
+        GestureEntry.single(tap.copyWith(fingers: null)),
       ]);
       final encoded = encodeConfig(edited, original);
 
@@ -1154,8 +1166,8 @@ touchpad:
       fingers: 3
 ''';
       final decoded = decodeConfig(original);
-      final edited = decoded.withNodesForDevice(DeviceType.touchpad, [
-        GestureNode.leaf(
+      final edited = decoded.withEntriesForDevice(DeviceType.touchpad, [
+        GestureEntry.single(
           (decoded.touchpadGestures.first as TouchpadTapGesture).copyWith(
             fingers: const FingerRange(min: 4, max: 4),
           ),
@@ -1184,9 +1196,9 @@ touchpad:
       fingers: 3
 ''';
       final decoded = decodeConfig(original);
-      final edited = decoded.withNodesForDevice(DeviceType.mouse, [
-        ...decoded.mouseNodes,
-        const GestureNode.leaf(
+      final edited = decoded.withEntriesForDevice(DeviceType.mouse, [
+        ...decoded.mouseEntries,
+        const GestureEntry.single(
           PressGesture(common: TriggerCommon(name: 'C')),
         ),
       ]);
@@ -1199,12 +1211,16 @@ touchpad:
 
     test('a group nests its gestures with the same spacing', () {
       const config = Config(
-        mouseNodes: [
-          GestureNode.group(
+        mouseEntries: [
+          GestureEntry.group(
             name: 'Nav',
             children: [
-              GestureNode.leaf(PressGesture(common: TriggerCommon(name: 'A'))),
-              GestureNode.leaf(PressGesture(common: TriggerCommon(name: 'B'))),
+              GestureEntry.single(
+                PressGesture(common: TriggerCommon(name: 'A')),
+              ),
+              GestureEntry.single(
+                PressGesture(common: TriggerCommon(name: 'B')),
+              ),
             ],
           ),
         ],
@@ -1256,8 +1272,8 @@ mouse:
 
     test('a disabled body with a blank line comes back whole', () {
       const config = Config(
-        mouseNodes: [
-          GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(
             PressGesture(
               common: TriggerCommon(
                 actions: [

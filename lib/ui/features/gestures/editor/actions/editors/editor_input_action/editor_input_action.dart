@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:forui/forui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
 import 'package:input_actions_editor/model/action.dart';
 import 'package:input_actions_editor/ui/common/unsaved_marker.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/editors/editor_input_action/widgets/input_entry_editor.dart';
@@ -16,8 +16,8 @@ class EditorInputAction extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final entriesField = ref.actionField(
       context,
-      actionInputEntriesLens,
-      fallbackValue: () => const <InputEntry>[],
+      actionInputEntriesField,
+      fallback: () => const <InputEntry>[],
     );
     final entries = entriesField.value;
 
@@ -26,7 +26,7 @@ class EditorInputAction extends HookConsumerWidget {
     }
 
     return RevealedField(
-      field: ConfigDirtyField.actionInputEntries,
+      field: actionInputEntriesField,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

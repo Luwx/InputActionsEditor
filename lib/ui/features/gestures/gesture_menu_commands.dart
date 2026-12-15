@@ -5,7 +5,8 @@ import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:input_actions_editor/app_state/app_router.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/config_queries.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
@@ -76,7 +77,7 @@ Future<void> pasteFromClipboard(WidgetRef ref, GestureLocation? open) async {
     if ((await ActionClipboard.read()).isNotEmpty) {
       ref
           .read(actionPasteRequestProvider.notifier)
-          .request(ActionSource.gesture(open));
+          .request(ActionSource.gesture(open.editId));
       return;
     }
   }

@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ActionListEditorVm {
 
- GestureLocation get location; List<TriggerAction> get actions; List<ActionRow> get rows; DirtyMarkState get dirtyState; List<TriggerAction>? get savedActions;
+ List<TriggerAction> get actions; List<ActionRow> get rows; DirtyMarkState get dirtyState; List<TriggerAction>? get savedActions;
 /// Create a copy of ActionListEditorVm
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +25,16 @@ $ActionListEditorVmCopyWith<ActionListEditorVm> get copyWith => _$ActionListEdit
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ActionListEditorVm&&const DeepCollectionEquality().equals(other.location, location)&&const DeepCollectionEquality().equals(other.actions, actions)&&const DeepCollectionEquality().equals(other.rows, rows)&&(identical(other.dirtyState, dirtyState) || other.dirtyState == dirtyState)&&const DeepCollectionEquality().equals(other.savedActions, savedActions));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ActionListEditorVm&&const DeepCollectionEquality().equals(other.actions, actions)&&const DeepCollectionEquality().equals(other.rows, rows)&&(identical(other.dirtyState, dirtyState) || other.dirtyState == dirtyState)&&const DeepCollectionEquality().equals(other.savedActions, savedActions));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(location),const DeepCollectionEquality().hash(actions),const DeepCollectionEquality().hash(rows),dirtyState,const DeepCollectionEquality().hash(savedActions));
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(actions),const DeepCollectionEquality().hash(rows),dirtyState,const DeepCollectionEquality().hash(savedActions));
 
 @override
 String toString() {
-  return 'ActionListEditorVm(location: $location, actions: $actions, rows: $rows, dirtyState: $dirtyState, savedActions: $savedActions)';
+  return 'ActionListEditorVm(actions: $actions, rows: $rows, dirtyState: $dirtyState, savedActions: $savedActions)';
 }
 
 
@@ -45,7 +45,7 @@ abstract mixin class $ActionListEditorVmCopyWith<$Res>  {
   factory $ActionListEditorVmCopyWith(ActionListEditorVm value, $Res Function(ActionListEditorVm) _then) = _$ActionListEditorVmCopyWithImpl;
 @useResult
 $Res call({
- GestureLocation location, List<TriggerAction> actions, List<ActionRow> rows, DirtyMarkState dirtyState, List<TriggerAction>? savedActions
+ List<TriggerAction> actions, List<ActionRow> rows, DirtyMarkState dirtyState, List<TriggerAction>? savedActions
 });
 
 
@@ -62,10 +62,9 @@ class _$ActionListEditorVmCopyWithImpl<$Res>
 
 /// Create a copy of ActionListEditorVm
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? location = freezed,Object? actions = null,Object? rows = null,Object? dirtyState = null,Object? savedActions = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? actions = null,Object? rows = null,Object? dirtyState = null,Object? savedActions = freezed,}) {
   return _then(_self.copyWith(
-location: freezed == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
-as GestureLocation,actions: null == actions ? _self.actions : actions // ignore: cast_nullable_to_non_nullable
+actions: null == actions ? _self.actions : actions // ignore: cast_nullable_to_non_nullable
 as List<TriggerAction>,rows: null == rows ? _self.rows : rows // ignore: cast_nullable_to_non_nullable
 as List<ActionRow>,dirtyState: null == dirtyState ? _self.dirtyState : dirtyState // ignore: cast_nullable_to_non_nullable
 as DirtyMarkState,savedActions: freezed == savedActions ? _self.savedActions : savedActions // ignore: cast_nullable_to_non_nullable
@@ -154,10 +153,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( GestureLocation location,  List<TriggerAction> actions,  List<ActionRow> rows,  DirtyMarkState dirtyState,  List<TriggerAction>? savedActions)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<TriggerAction> actions,  List<ActionRow> rows,  DirtyMarkState dirtyState,  List<TriggerAction>? savedActions)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ActionListEditorVm() when $default != null:
-return $default(_that.location,_that.actions,_that.rows,_that.dirtyState,_that.savedActions);case _:
+return $default(_that.actions,_that.rows,_that.dirtyState,_that.savedActions);case _:
   return orElse();
 
 }
@@ -175,10 +174,10 @@ return $default(_that.location,_that.actions,_that.rows,_that.dirtyState,_that.s
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( GestureLocation location,  List<TriggerAction> actions,  List<ActionRow> rows,  DirtyMarkState dirtyState,  List<TriggerAction>? savedActions)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<TriggerAction> actions,  List<ActionRow> rows,  DirtyMarkState dirtyState,  List<TriggerAction>? savedActions)  $default,) {final _that = this;
 switch (_that) {
 case _ActionListEditorVm():
-return $default(_that.location,_that.actions,_that.rows,_that.dirtyState,_that.savedActions);case _:
+return $default(_that.actions,_that.rows,_that.dirtyState,_that.savedActions);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -195,10 +194,10 @@ return $default(_that.location,_that.actions,_that.rows,_that.dirtyState,_that.s
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( GestureLocation location,  List<TriggerAction> actions,  List<ActionRow> rows,  DirtyMarkState dirtyState,  List<TriggerAction>? savedActions)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<TriggerAction> actions,  List<ActionRow> rows,  DirtyMarkState dirtyState,  List<TriggerAction>? savedActions)?  $default,) {final _that = this;
 switch (_that) {
 case _ActionListEditorVm() when $default != null:
-return $default(_that.location,_that.actions,_that.rows,_that.dirtyState,_that.savedActions);case _:
+return $default(_that.actions,_that.rows,_that.dirtyState,_that.savedActions);case _:
   return null;
 
 }
@@ -210,10 +209,9 @@ return $default(_that.location,_that.actions,_that.rows,_that.dirtyState,_that.s
 
 
 class _ActionListEditorVm implements ActionListEditorVm {
-  const _ActionListEditorVm({required this.location, required final  List<TriggerAction> actions, required final  List<ActionRow> rows, required this.dirtyState, required final  List<TriggerAction>? savedActions}): _actions = actions,_rows = rows,_savedActions = savedActions;
+  const _ActionListEditorVm({required final  List<TriggerAction> actions, required final  List<ActionRow> rows, required this.dirtyState, required final  List<TriggerAction>? savedActions}): _actions = actions,_rows = rows,_savedActions = savedActions;
   
 
-@override final  GestureLocation location;
  final  List<TriggerAction> _actions;
 @override List<TriggerAction> get actions {
   if (_actions is EqualUnmodifiableListView) return _actions;
@@ -249,16 +247,16 @@ _$ActionListEditorVmCopyWith<_ActionListEditorVm> get copyWith => __$ActionListE
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ActionListEditorVm&&const DeepCollectionEquality().equals(other.location, location)&&const DeepCollectionEquality().equals(other._actions, _actions)&&const DeepCollectionEquality().equals(other._rows, _rows)&&(identical(other.dirtyState, dirtyState) || other.dirtyState == dirtyState)&&const DeepCollectionEquality().equals(other._savedActions, _savedActions));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ActionListEditorVm&&const DeepCollectionEquality().equals(other._actions, _actions)&&const DeepCollectionEquality().equals(other._rows, _rows)&&(identical(other.dirtyState, dirtyState) || other.dirtyState == dirtyState)&&const DeepCollectionEquality().equals(other._savedActions, _savedActions));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(location),const DeepCollectionEquality().hash(_actions),const DeepCollectionEquality().hash(_rows),dirtyState,const DeepCollectionEquality().hash(_savedActions));
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_actions),const DeepCollectionEquality().hash(_rows),dirtyState,const DeepCollectionEquality().hash(_savedActions));
 
 @override
 String toString() {
-  return 'ActionListEditorVm(location: $location, actions: $actions, rows: $rows, dirtyState: $dirtyState, savedActions: $savedActions)';
+  return 'ActionListEditorVm(actions: $actions, rows: $rows, dirtyState: $dirtyState, savedActions: $savedActions)';
 }
 
 
@@ -269,7 +267,7 @@ abstract mixin class _$ActionListEditorVmCopyWith<$Res> implements $ActionListEd
   factory _$ActionListEditorVmCopyWith(_ActionListEditorVm value, $Res Function(_ActionListEditorVm) _then) = __$ActionListEditorVmCopyWithImpl;
 @override @useResult
 $Res call({
- GestureLocation location, List<TriggerAction> actions, List<ActionRow> rows, DirtyMarkState dirtyState, List<TriggerAction>? savedActions
+ List<TriggerAction> actions, List<ActionRow> rows, DirtyMarkState dirtyState, List<TriggerAction>? savedActions
 });
 
 
@@ -286,10 +284,9 @@ class __$ActionListEditorVmCopyWithImpl<$Res>
 
 /// Create a copy of ActionListEditorVm
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? location = freezed,Object? actions = null,Object? rows = null,Object? dirtyState = null,Object? savedActions = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? actions = null,Object? rows = null,Object? dirtyState = null,Object? savedActions = freezed,}) {
   return _then(_ActionListEditorVm(
-location: freezed == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
-as GestureLocation,actions: null == actions ? _self._actions : actions // ignore: cast_nullable_to_non_nullable
+actions: null == actions ? _self._actions : actions // ignore: cast_nullable_to_non_nullable
 as List<TriggerAction>,rows: null == rows ? _self._rows : rows // ignore: cast_nullable_to_non_nullable
 as List<ActionRow>,dirtyState: null == dirtyState ? _self.dirtyState : dirtyState // ignore: cast_nullable_to_non_nullable
 as DirtyMarkState,savedActions: freezed == savedActions ? _self._savedActions : savedActions // ignore: cast_nullable_to_non_nullable
@@ -314,12 +311,12 @@ $ActionEditorVmCopyWith<ActionEditorVm> get copyWith => _$ActionEditorVmCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ActionEditorVm&&const DeepCollectionEquality().equals(other.location, location)&&(identical(other.action, action) || other.action == action)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.showInterval, showInterval) || other.showInterval == showInterval)&&(identical(other.showThreshold, showThreshold) || other.showThreshold == showThreshold)&&(identical(other.hasNonDefaultTriggerOptions, hasNonDefaultTriggerOptions) || other.hasNonDefaultTriggerOptions == hasNonDefaultTriggerOptions));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ActionEditorVm&&(identical(other.location, location) || other.location == location)&&(identical(other.action, action) || other.action == action)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.showInterval, showInterval) || other.showInterval == showInterval)&&(identical(other.showThreshold, showThreshold) || other.showThreshold == showThreshold)&&(identical(other.hasNonDefaultTriggerOptions, hasNonDefaultTriggerOptions) || other.hasNonDefaultTriggerOptions == hasNonDefaultTriggerOptions));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(location),action,kind,showInterval,showThreshold,hasNonDefaultTriggerOptions);
+int get hashCode => Object.hash(runtimeType,location,action,kind,showInterval,showThreshold,hasNonDefaultTriggerOptions);
 
 @override
 String toString() {
@@ -351,9 +348,9 @@ class _$ActionEditorVmCopyWithImpl<$Res>
 
 /// Create a copy of ActionEditorVm
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? location = freezed,Object? action = freezed,Object? kind = null,Object? showInterval = null,Object? showThreshold = null,Object? hasNonDefaultTriggerOptions = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? location = null,Object? action = freezed,Object? kind = null,Object? showInterval = null,Object? showThreshold = null,Object? hasNonDefaultTriggerOptions = null,}) {
   return _then(_self.copyWith(
-location: freezed == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
+location: null == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
 as ActionLocation,action: freezed == action ? _self.action : action // ignore: cast_nullable_to_non_nullable
 as TriggerAction?,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as ActionKind,showInterval: null == showInterval ? _self.showInterval : showInterval // ignore: cast_nullable_to_non_nullable
@@ -532,12 +529,12 @@ _$ActionEditorVmCopyWith<_ActionEditorVm> get copyWith => __$ActionEditorVmCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ActionEditorVm&&const DeepCollectionEquality().equals(other.location, location)&&(identical(other.action, action) || other.action == action)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.showInterval, showInterval) || other.showInterval == showInterval)&&(identical(other.showThreshold, showThreshold) || other.showThreshold == showThreshold)&&(identical(other.hasNonDefaultTriggerOptions, hasNonDefaultTriggerOptions) || other.hasNonDefaultTriggerOptions == hasNonDefaultTriggerOptions));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ActionEditorVm&&(identical(other.location, location) || other.location == location)&&(identical(other.action, action) || other.action == action)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.showInterval, showInterval) || other.showInterval == showInterval)&&(identical(other.showThreshold, showThreshold) || other.showThreshold == showThreshold)&&(identical(other.hasNonDefaultTriggerOptions, hasNonDefaultTriggerOptions) || other.hasNonDefaultTriggerOptions == hasNonDefaultTriggerOptions));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(location),action,kind,showInterval,showThreshold,hasNonDefaultTriggerOptions);
+int get hashCode => Object.hash(runtimeType,location,action,kind,showInterval,showThreshold,hasNonDefaultTriggerOptions);
 
 @override
 String toString() {
@@ -569,9 +566,9 @@ class __$ActionEditorVmCopyWithImpl<$Res>
 
 /// Create a copy of ActionEditorVm
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? location = freezed,Object? action = freezed,Object? kind = null,Object? showInterval = null,Object? showThreshold = null,Object? hasNonDefaultTriggerOptions = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? location = null,Object? action = freezed,Object? kind = null,Object? showInterval = null,Object? showThreshold = null,Object? hasNonDefaultTriggerOptions = null,}) {
   return _then(_ActionEditorVm(
-location: freezed == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
+location: null == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
 as ActionLocation,action: freezed == action ? _self.action : action // ignore: cast_nullable_to_non_nullable
 as TriggerAction?,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as ActionKind,showInterval: null == showInterval ? _self.showInterval : showInterval // ignore: cast_nullable_to_non_nullable

@@ -4,14 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
 import 'package:input_actions_editor/data/config_decoder.dart';
 import 'package:input_actions_editor/data/config_encoder.dart';
-import 'package:input_actions_editor/domain/edit/config_edit.dart';
 import 'package:input_actions_editor/domain/edit/edit_scope.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/domain/inheritance/group_inheritance.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/model/finger_range.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
 import 'package:input_actions_editor/services/kwin_window_service.dart';
@@ -28,11 +28,11 @@ import '../../../../../helpers/themed_app.dart';
 const _groupEditId = 901;
 
 const _groupConfig = Config(
-  mouseNodes: [
-    GestureNode.group(
+  mouseEntries: [
+    GestureEntry.group(
       name: 'G1',
       editId: _groupEditId,
-      children: [GestureNode.leaf(PressGesture(common: TriggerCommon()))],
+      children: [GestureEntry.single(PressGesture(common: TriggerCommon()))],
     ),
   ],
 );
@@ -92,9 +92,10 @@ void main() {
 
     container.read(configControllerProvider.notifier)
       ..coalesceEnabled = false
-      ..add(
-        SetLens<String?>(gestureGroupThresholdLens(location), '42'),
-        scope: const GesturesScope(),
+      ..setField(
+        (tree) => tree.group(location)?.data,
+        gestureGroupThresholdField,
+        '42',
       )
       ..undo(scope: const GesturesScope());
     await tester.pumpAndSettle();
@@ -129,9 +130,10 @@ void main() {
 
     container.read(configControllerProvider.notifier)
       ..coalesceEnabled = false
-      ..add(
-        SetLens<String?>(gestureGroupThresholdLens(location), '42'),
-        scope: const GesturesScope(),
+      ..setField(
+        (tree) => tree.group(location)?.data,
+        gestureGroupThresholdField,
+        '42',
       )
       ..undo(scope: const GesturesScope());
     await tester.pumpAndSettle();
@@ -182,8 +184,7 @@ mouse:
     addTearDown(container.dispose);
     await container.read(configControllerProvider.future);
     final group =
-        container.read(draftConfigProvider).mouseNodes.single
-            as GestureGroupNode;
+        container.read(draftConfigProvider).mouseEntries.single as GestureGroup;
     final location = GestureGroupLocation(
       device: DeviceType.mouse,
       editId: group.editId!,
@@ -244,8 +245,8 @@ mouse:
       addTearDown(container.dispose);
       await container.read(configControllerProvider.future);
       final group =
-          container.read(draftConfigProvider).nodesForDevice(device).single
-              as GestureGroupNode;
+          container.read(draftConfigProvider).entriesForDevice(device).single
+              as GestureGroup;
       await tester.pumpWidget(
         _host(
           container,

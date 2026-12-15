@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:input_actions_editor/data/config_decoder.dart';
 import 'package:input_actions_editor/data/config_encoder.dart';
 import 'package:input_actions_editor/model/enums.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 
 /// The block from issue #4: a whole config kept as a comment for reference.
@@ -181,8 +181,8 @@ mouse:
 ''';
     final config = decodeConfig(source);
     final press = config.mouseGestures.single as PressGesture;
-    final edited = config.withNodesForDevice(DeviceType.mouse, [
-      GestureNode.leaf(
+    final edited = config.withEntriesForDevice(DeviceType.mouse, [
+      GestureEntry.single(
         press.copyWith(common: press.common.copyWith(name: 'Back')),
       ),
     ]);

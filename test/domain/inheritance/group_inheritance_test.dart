@@ -1,11 +1,20 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:input_actions_editor/data/config_decoder.dart';
-import 'package:input_actions_editor/domain/edit/edit_ids.dart';
+import 'package:input_actions_editor/domain/edit/config_tree.dart';
 import 'package:input_actions_editor/domain/inheritance/group_inheritance.dart';
+import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
+
+import '../../helpers/seeded_config_controller.dart';
+
+Config withGroupValues(Config config) {
+  final tree = ConfigTree(config);
+  tree.silently(tree.normalize);
+  return tree.root.draft;
+}
 
 void main() {
   Map<int, List<InheritedProperty>> inheritedFor(String yaml) {
@@ -247,12 +256,12 @@ mouse:
           _extra:
             name: In
 ''');
-      final group = config.mouseNodes.single as GestureGroupNode;
-      final placed = config.withNodesForDevice(DeviceType.mouse, [
+      final group = config.mouseEntries.single as GestureGroup;
+      final placed = config.withEntriesForDevice(DeviceType.mouse, [
         group.copyWith(
           children: [
             ...group.children,
-            const GestureNode.leaf(
+            const GestureEntry.single(
               PressGesture(
                 common: TriggerCommon(
                   name: 'Moved',
@@ -271,7 +280,7 @@ mouse:
       expect(adopted.threshold, isNull);
     });
 
-    test('a config already following its groups is returned as is', () {
+    test('a config already following its groups is left as it is', () {
       final config = decodeConfig('''
 mouse:
   gestures:
@@ -280,7 +289,10 @@ mouse:
       gestures:
         - strokes: [ 'MGQA0DMnPMwwAGQA' ]
 ''');
-      expect(identical(withGroupValues(config), config), isTrue);
+      expect(
+        preserveNodeIds(from: config, to: withGroupValues(config)),
+        config,
+      );
     });
   });
 

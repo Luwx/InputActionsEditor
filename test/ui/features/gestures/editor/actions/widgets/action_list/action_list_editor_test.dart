@@ -9,15 +9,16 @@ import 'package:forui/forui.dart';
 import 'package:input_actions_editor/app_state/app/app_state_provider.dart';
 import 'package:input_actions_editor/data/config_decoder.dart';
 import 'package:input_actions_editor/data/config_encoder.dart';
-import 'package:input_actions_editor/domain/edit/config_edit.dart';
+import 'package:input_actions_editor/domain/edit/config_queries.dart';
 import 'package:input_actions_editor/domain/edit/edit_scope.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/l10n/app_localizations.dart';
 import 'package:input_actions_editor/model/action.dart';
 import 'package:input_actions_editor/model/condition.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
@@ -25,12 +26,12 @@ import 'package:input_actions_editor/ui/common/attention_flash.dart';
 import 'package:input_actions_editor/ui/common/collapsible_section.dart';
 import 'package:input_actions_editor/ui/common/sliver_smart_anchor.dart';
 import 'package:input_actions_editor/ui/common/theme/forui_color_themes.dart';
-import 'package:input_actions_editor/ui/common/tree_list/list_transitions.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/widgets/action_list/action_list_editor.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/widgets/action_list/widgets/action_expanded_editor.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/widgets/action_trigger_fields.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/state/edit_location_scope.dart';
 import 'package:input_actions_editor/ui/features/gestures/gesture_split_layout.dart';
+import 'package:tree_list/tree_list.dart';
 
 import '../../../../../../../helpers/action_list_harness.dart';
 import '../../../../../../../helpers/load_fonts.dart';
@@ -235,7 +236,9 @@ class _ActionsEditorHostState extends State<_ActionsEditorHost> {
                                   device: DeviceType.mouse,
                                   editId: _seedEditId,
                                 ),
-                                child: ActionListEditor(),
+                                child: ActionListEditor(
+                                  source: ActionSource.gesture(_seedEditId),
+                                ),
                               ),
                             ],
                           ),
@@ -270,12 +273,11 @@ const _gesture = GestureLocation(
   editId: _gestureEditId,
 );
 
-ActionLocation _action(int editId) =>
-    ActionLocation(gesture: _gesture, editId: editId);
+ActionLocation _action(int editId) => ActionLocation(editId: editId);
 
 const _seeded = Config(
-  mouseNodes: [
-    GestureNode.leaf(
+  mouseEntries: [
+    GestureEntry.single(
       PressGesture(
         common: TriggerCommon(
           name: 'Screen zones',
@@ -346,9 +348,8 @@ ProviderContainer _containerOf(WidgetTester tester) =>
       listen: false,
     );
 
-void _edit(WidgetTester tester, ConfigEdit edit) => _containerOf(tester)
-    .read(configControllerProvider.notifier)
-    .add(edit, scope: const GesturesScope());
+void _edit(WidgetTester tester, void Function(ConfigController) edit) =>
+    edit(_containerOf(tester).read(configControllerProvider.notifier));
 
 Future<void> _expandRow(WidgetTester tester, String command) async {
   await tester.tap(
@@ -361,9 +362,13 @@ Future<void> _expandRow(WidgetTester tester, String command) async {
 }
 
 /// What dragging a point in an action's condition preview emits.
-ConfigEdit _setConditions(ActionLocation action, double at) =>
-    SetLens<Condition?>(
-      actionConditionsLens(action),
+void Function(ConfigController) _setConditions(
+  ActionLocation action,
+  double at,
+) =>
+    (controller) => controller.setField(
+      (tree) => tree.action(action)?.data,
+      actionConditionsField,
       VariableCondition(
         variable: const ConditionVariableRef.known('pointer_position'),
         operator: ConditionOperator.greaterOrEqual,
@@ -1310,18 +1315,20 @@ void main() {
 
       const gesture = gestureLocation;
       final draft = container.read(configControllerProvider).requireValue.draft;
-      final action = actionsOf(gestureAt(draft, gesture)!.common).single;
+      final action = allActions(
+        gestureAt(draft, gesture)!.common.actions,
+      ).single;
       final location = ActionLocation(
-        gesture: gesture,
         editId: action.editId!,
       );
 
       // Interval is not set, so it lives in the card's "Other options".
       final notifier = container.read(configControllerProvider.notifier)
         ..coalesceEnabled = false
-        ..add(
-          SetLens<String?>(actionIntervalLens(location), '40'),
-          scope: const GesturesScope(),
+        ..setField(
+          (tree) => tree.action(location)?.data,
+          actionIntervalField,
+          '40',
         );
       await tester.pumpAndSettle();
       expect(find.byType(CollapsibleSection), findsNothing);
@@ -1375,11 +1382,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ActionExpandedEditor), findsNothing);
 
-      final enabled = actionsOf(
+      final enabled = allActions(
         gestureAt(
           container.read(configControllerProvider).requireValue.draft,
           gesture,
-        )!.common,
+        )!.common.actions,
       ).single.enabled;
       expect(enabled, isFalse);
       expect(find.byType(ActionExpandedEditor), findsNothing);
@@ -1388,7 +1395,6 @@ void main() {
 
   group('field flash', () {
     const action = ActionLocation(
-      gesture: gestureLocation,
       editId: _flashActionEditId,
     );
 
@@ -1425,9 +1431,10 @@ void main() {
       final container = await pumpEditor(tester);
       container.read(configControllerProvider.notifier)
         ..coalesceEnabled = false
-        ..add(
-          SetLens<int?>(actionLimitLens(action), 3),
-          scope: const GesturesScope(),
+        ..setField(
+          (tree) => tree.action(action)?.data,
+          actionLimitField,
+          3,
         )
         ..undo(scope: const GesturesScope());
       await tester.pumpAndSettle();
@@ -1442,9 +1449,10 @@ void main() {
       final container = await pumpEditor(tester);
       container.read(configControllerProvider.notifier)
         ..coalesceEnabled = false
-        ..add(
-          SetLens<int?>(actionLimitLens(action), 3),
-          scope: const GesturesScope(),
+        ..setField(
+          (tree) => tree.action(action)?.data,
+          actionLimitField,
+          3,
         )
         ..undo(scope: const GesturesScope());
       await tester.pumpAndSettle();
@@ -1459,16 +1467,14 @@ void main() {
       final container = await pumpEditor(tester);
       container.read(configControllerProvider.notifier)
         ..coalesceEnabled = false
-        ..add(
-          SetLens<Condition?>(
-            actionConditionsLens(action),
-            const Condition.variable(
-              variable: ConditionVariableRef.custom('foo'),
-              operator: ConditionOperator.equals,
-              value: ConditionValue.boolean(true),
-            ),
+        ..setField(
+          (tree) => tree.action(action)?.data,
+          actionConditionsField,
+          const Condition.variable(
+            variable: ConditionVariableRef.custom('foo'),
+            operator: ConditionOperator.equals,
+            value: ConditionValue.boolean(true),
           ),
-          scope: const GesturesScope(),
         )
         ..undo(scope: const GesturesScope());
       await tester.pumpAndSettle();
@@ -1487,9 +1493,10 @@ void main() {
         final container = await pumpEditor(tester, group: true);
         container.read(configControllerProvider.notifier)
           ..coalesceEnabled = false
-          ..add(
-            SetLens<int?>(actionLimitLens(action), 3),
-            scope: const GesturesScope(),
+          ..setField(
+            (tree) => tree.action(action)?.data,
+            actionLimitField,
+            3,
           )
           ..undo(scope: const GesturesScope());
         await tester.pumpAndSettle();
@@ -1893,7 +1900,11 @@ void main() {
         tester,
         () => _edit(
           tester,
-          SetLens<String?>(gestureThresholdField.lens(_gesture), '5'),
+          (controller) => controller.setField(
+            (tree) => tree.gesture(_gesture)?.data,
+            gestureThresholdField,
+            '5',
+          ),
         ),
       );
       await _settle(tester);

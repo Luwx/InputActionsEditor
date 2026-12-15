@@ -25,12 +25,12 @@ $GestureConflictCopyWith<GestureConflict> get copyWith => _$GestureConflictCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GestureConflict&&const DeepCollectionEquality().equals(other.a, a)&&const DeepCollectionEquality().equals(other.b, b)&&(identical(other.aLabel, aLabel) || other.aLabel == aLabel)&&(identical(other.bLabel, bLabel) || other.bLabel == bLabel)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.reason, reason) || other.reason == reason));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GestureConflict&&(identical(other.a, a) || other.a == a)&&(identical(other.b, b) || other.b == b)&&(identical(other.aLabel, aLabel) || other.aLabel == aLabel)&&(identical(other.bLabel, bLabel) || other.bLabel == bLabel)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.reason, reason) || other.reason == reason));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(a),const DeepCollectionEquality().hash(b),aLabel,bLabel,kind,reason);
+int get hashCode => Object.hash(runtimeType,a,b,aLabel,bLabel,kind,reason);
 
 @override
 String toString() {
@@ -62,10 +62,10 @@ class _$GestureConflictCopyWithImpl<$Res>
 
 /// Create a copy of GestureConflict
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? a = freezed,Object? b = freezed,Object? aLabel = null,Object? bLabel = null,Object? kind = null,Object? reason = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? a = null,Object? b = null,Object? aLabel = null,Object? bLabel = null,Object? kind = null,Object? reason = null,}) {
   return _then(_self.copyWith(
-a: freezed == a ? _self.a : a // ignore: cast_nullable_to_non_nullable
-as GestureRef,b: freezed == b ? _self.b : b // ignore: cast_nullable_to_non_nullable
+a: null == a ? _self.a : a // ignore: cast_nullable_to_non_nullable
+as GestureRef,b: null == b ? _self.b : b // ignore: cast_nullable_to_non_nullable
 as GestureRef,aLabel: null == aLabel ? _self.aLabel : aLabel // ignore: cast_nullable_to_non_nullable
 as String,bLabel: null == bLabel ? _self.bLabel : bLabel // ignore: cast_nullable_to_non_nullable
 as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
@@ -231,12 +231,12 @@ _$GestureConflictCopyWith<_GestureConflict> get copyWith => __$GestureConflictCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GestureConflict&&const DeepCollectionEquality().equals(other.a, a)&&const DeepCollectionEquality().equals(other.b, b)&&(identical(other.aLabel, aLabel) || other.aLabel == aLabel)&&(identical(other.bLabel, bLabel) || other.bLabel == bLabel)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.reason, reason) || other.reason == reason));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GestureConflict&&(identical(other.a, a) || other.a == a)&&(identical(other.b, b) || other.b == b)&&(identical(other.aLabel, aLabel) || other.aLabel == aLabel)&&(identical(other.bLabel, bLabel) || other.bLabel == bLabel)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.reason, reason) || other.reason == reason));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(a),const DeepCollectionEquality().hash(b),aLabel,bLabel,kind,reason);
+int get hashCode => Object.hash(runtimeType,a,b,aLabel,bLabel,kind,reason);
 
 @override
 String toString() {
@@ -268,10 +268,10 @@ class __$GestureConflictCopyWithImpl<$Res>
 
 /// Create a copy of GestureConflict
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? a = freezed,Object? b = freezed,Object? aLabel = null,Object? bLabel = null,Object? kind = null,Object? reason = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? a = null,Object? b = null,Object? aLabel = null,Object? bLabel = null,Object? kind = null,Object? reason = null,}) {
   return _then(_GestureConflict(
-a: freezed == a ? _self.a : a // ignore: cast_nullable_to_non_nullable
-as GestureRef,b: freezed == b ? _self.b : b // ignore: cast_nullable_to_non_nullable
+a: null == a ? _self.a : a // ignore: cast_nullable_to_non_nullable
+as GestureRef,b: null == b ? _self.b : b // ignore: cast_nullable_to_non_nullable
 as GestureRef,aLabel: null == aLabel ? _self.aLabel : aLabel // ignore: cast_nullable_to_non_nullable
 as String,bLabel: null == bLabel ? _self.bLabel : bLabel // ignore: cast_nullable_to_non_nullable
 as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable

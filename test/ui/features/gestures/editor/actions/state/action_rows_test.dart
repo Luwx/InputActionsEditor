@@ -1,11 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
 import 'package:input_actions_editor/model/action.dart';
-import 'package:input_actions_editor/model/enums.dart';
-import 'package:input_actions_editor/ui/common/tree_list/tree_move.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/state/action_rows.dart';
-
-const _gesture = GestureLocation(device: DeviceType.mouse, editId: 1);
+import 'package:tree_list/tree_list.dart';
 
 TriggerAction _sleep(int key) => TriggerAction(
   action: Action.sleep(milliseconds: key),
@@ -19,7 +15,7 @@ TriggerAction _group(int key, List<TriggerAction> children) => TriggerAction(
 
 void main() {
   test('flattens the tree in document order with depth and parents', () {
-    final rows = flattenActionRows(const ActionSource.gesture(_gesture), [
+    final rows = flattenActionRows([
       _sleep(10),
       _group(20, [
         _sleep(21),
@@ -55,7 +51,7 @@ void main() {
   });
 
   test('an empty group is still a container', () {
-    final rows = flattenActionRows(const ActionSource.gesture(_gesture), [
+    final rows = flattenActionRows([
       _group(20, const []),
     ]);
 
@@ -63,7 +59,7 @@ void main() {
   });
 
   test('rail flags mark the levels that continue below a row', () {
-    final rows = flattenActionRows(const ActionSource.gesture(_gesture), [
+    final rows = flattenActionRows([
       _group(20, [
         _sleep(21),
         _group(22, [_sleep(23), _sleep(24)]),
@@ -81,7 +77,7 @@ void main() {
   });
 
   test('rows convert to move-algebra nodes', () {
-    final rows = flattenActionRows(const ActionSource.gesture(_gesture), [
+    final rows = flattenActionRows([
       _group(20, [_sleep(21)]),
       _sleep(30),
     ]);
@@ -97,24 +93,8 @@ void main() {
     expect(move.orderedIds, [20, 21, 30]);
   });
 
-  test('an edit nested in a group is visible to the dirty layer', () {
-    final before = comparableTriggerActionValue(
-      _group(20, [_sleep(21)]),
-    );
-    final after = comparableTriggerActionValue(
-      _group(20, [
-        const TriggerAction(
-          action: Action.sleep(milliseconds: 99),
-          editId: 21,
-        ),
-      ]),
-    );
-
-    expect(after, isNot(before));
-  });
-
   test('an action cannot be dropped into itself', () {
-    final rows = flattenActionRows(const ActionSource.gesture(_gesture), [
+    final rows = flattenActionRows([
       _group(20, [_sleep(21)]),
     ]);
     final nodes = actionTreeNodes(rows);

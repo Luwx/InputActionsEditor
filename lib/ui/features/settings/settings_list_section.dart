@@ -1,13 +1,12 @@
 import 'dart:async' show unawaited;
 
+import 'package:edit_tree/edit_tree.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:input_actions_editor/app_state/app_router.dart';
 import 'package:input_actions_editor/app_state/navigation/app_destination.dart';
 import 'package:input_actions_editor/app_state/navigation/nav_controller.dart';
-import 'package:input_actions_editor/domain/diff/dirty_semantics.dart';
-import 'package:input_actions_editor/projections/dirty_providers.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
 import 'package:input_actions_editor/ui/common/about_input_actions_dialog.dart';
 import 'package:input_actions_editor/ui/common/unsaved_changes_dialog.dart';
@@ -121,7 +120,7 @@ class SettingsListSection extends ConsumerWidget {
 
 Future<void> _guardedCloseSettings(BuildContext context, WidgetRef ref) async {
   final controller = ref.read(configControllerProvider.notifier);
-  if (ref.read(settingsDirtyStateProvider).isDirty) {
+  if (ref.read(configSessionProvider).settingsDirty.isDirty) {
     final action = await showUnsavedChangesDialog(context);
     if (action == null) return;
     if (action == UnsavedChangesAction.apply) {

@@ -1,6 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:input_actions_editor/model/action.dart';
-import 'package:input_actions_editor/ui/common/tree_list/tree_move.dart';
+import 'package:tree_list/tree_list.dart';
 
 class MenuRow {
   const MenuRow({

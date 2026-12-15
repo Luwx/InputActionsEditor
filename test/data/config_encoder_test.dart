@@ -7,7 +7,7 @@ import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/device_rule.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/model/finger_range.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/keyboard_gesture.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/pointer_gesture.dart';
@@ -195,8 +195,8 @@ mouse:
       final config = decodeConfig(source);
       final press = config.mouseGestures.single as PressGesture;
       final renamed = config.copyWith(
-        mouseNodes: [
-          GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(
             press.copyWith(common: press.common.copyWith(name: 'New')),
           ),
         ],
@@ -221,8 +221,8 @@ mouse:
   group('encodeConfig disabled comments', () {
     test('disabled gestures are emitted as commented-out YAML', () {
       const config = Config(
-        mouseNodes: [
-          GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(
             PressGesture(
               common: TriggerCommon(
                 name: 'Disabled Press',
@@ -245,8 +245,8 @@ mouse:
 
     test('disabled actions are emitted as commented-out YAML', () {
       const config = Config(
-        mouseNodes: [
-          GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(
             PressGesture(
               common: TriggerCommon(
                 actions: [
@@ -273,8 +273,8 @@ mouse:
       'disabled action stays disabled when enclosing gesture is re-enabled',
       () {
         const disabledConfig = Config(
-          mouseNodes: [
-            GestureNode.leaf(
+          mouseEntries: [
+            GestureEntry.single(
               PressGesture(
                 common: TriggerCommon(
                   enabled: false,
@@ -302,8 +302,8 @@ mouse:
 
         final gesture = decoded.mouseGestures.single;
         final reenabled = decoded.copyWith(
-          mouseNodes: [
-            GestureNode.leaf(
+          mouseEntries: [
+            GestureEntry.single(
               gesture.withCommon(gesture.common.copyWith(enabled: null)),
             ),
           ],

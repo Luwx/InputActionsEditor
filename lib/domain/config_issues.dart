@@ -6,7 +6,7 @@ import 'package:input_actions_editor/data/yaml/yaml_helpers.dart';
 import 'package:input_actions_editor/model/condition.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:yaml/yaml.dart';
 import 'package:yaml_edit/yaml_edit.dart';
 
@@ -173,9 +173,9 @@ List<ConfigIssue> findConfigIssues(Config config, [String sourceText = '']) {
   }
 
   // Group conditions have no stable path; the content fallback finds them.
-  void addGroupConditions(List<GestureNode> nodes, DeviceType device) {
+  void addGroupConditions(List<GestureEntry> nodes, DeviceType device) {
     for (final node in nodes) {
-      if (node is! GestureGroupNode) continue;
+      if (node is! GestureGroup) continue;
       add(
         node.conditions,
         source: ConfigIssueSource.conditions,
@@ -187,7 +187,7 @@ List<ConfigIssue> findConfigIssues(Config config, [String sourceText = '']) {
   }
 
   for (final device in DeviceType.values) {
-    addGroupConditions(config.nodesForDevice(device), device);
+    addGroupConditions(config.entriesForDevice(device), device);
   }
 
   return located;

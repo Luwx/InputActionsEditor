@@ -10,7 +10,7 @@ import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/device_rule.dart';
 import 'package:input_actions_editor/model/finger_range.dart';
 import 'package:input_actions_editor/model/gesture.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/keyboard_gesture.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/pointer_gesture.dart';
@@ -66,7 +66,7 @@ String _encodeInto(
     doc,
     'mouse',
     _nodesToYaml(
-      config.mouseNodes,
+      config.mouseEntries,
       (g) => mouseGestureToMap(g as MouseGesture),
     ),
     speed: config.mouseSpeed,
@@ -75,7 +75,7 @@ String _encodeInto(
     doc,
     'keyboard',
     _nodesToYaml(
-      config.keyboardNodes,
+      config.keyboardEntries,
       (g) => keyboardGestureToMap(g as KeyboardGesture),
     ),
     omitIfEmpty: true,
@@ -84,7 +84,7 @@ String _encodeInto(
     doc,
     'pointer',
     _nodesToYaml(
-      config.pointerNodes,
+      config.pointerEntries,
       (g) => pointerGestureToMap(g as PointerGesture),
     ),
     omitIfEmpty: true,
@@ -93,7 +93,7 @@ String _encodeInto(
     doc,
     'touchpad',
     _nodesToYaml(
-      config.touchpadNodes,
+      config.touchpadEntries,
       (g) => touchpadGestureToMap(g as TouchpadGesture),
     ),
     omitIfEmpty: true,
@@ -103,7 +103,7 @@ String _encodeInto(
     doc,
     'touchscreen',
     _nodesToYaml(
-      config.touchscreenNodes,
+      config.touchscreenEntries,
       (g) => touchscreenGestureToMap(g as TouchscreenGesture),
     ),
     omitIfEmpty: true,
@@ -142,23 +142,23 @@ final class _Document {
 /// Lays out a device's gesture tree as the YAML `gestures:` list. Membership
 /// is the nesting; nothing about grouping needs reconstruction.
 List<dynamic> _nodesToYaml(
-  List<GestureNode> nodes,
+  List<GestureEntry> nodes,
   Map<String, dynamic> Function(Gesture) toMap, [
   Map<String, dynamic> inherited = const {},
 ]) => [
   for (final node in nodes)
     switch (node) {
-      GestureLeaf(:final gesture) => _withoutInherited(
+      SingleGesture(:final gesture) => _withoutInherited(
         toMap(gesture),
         inherited,
         keep: gesture.common.extra.keys,
       ),
-      GestureGroupNode() => _groupToYaml(node, toMap, inherited),
+      GestureGroup() => _groupToYaml(node, toMap, inherited),
     },
 ];
 
 Map<String, dynamic> _groupToYaml(
-  GestureGroupNode node,
+  GestureGroup node,
   Map<String, dynamic> Function(Gesture) toMap,
   Map<String, dynamic> inherited,
 ) {
@@ -175,7 +175,7 @@ Map<String, dynamic> _groupToYaml(
     if (node.id != null) 'id': node.id,
     if (node.mouseButtons case final buttons? when buttons.isNotEmpty)
       'mouse_buttons': [for (final b in buttons) b.toYaml()],
-    if (node.mouseButtonsExactOrder == true) 'mouse_buttons_exact_order': true,
+    'mouse_buttons_exact_order': ?node.mouseButtonsExactOrder,
     if (node.endConditions != null)
       'end_conditions': conditionToYaml(node.endConditions!),
     if (node.blockEvents != null) 'block_events': node.blockEvents,
@@ -195,7 +195,7 @@ Map<String, dynamic> _groupToYaml(
 
 /// Null when the gestures under [node] differ or a group above writes it.
 String? _hoistedType(
-  GestureGroupNode node,
+  GestureGroup node,
   Map<String, dynamic> Function(Gesture) toMap,
   Map<String, dynamic> inherited,
 ) {

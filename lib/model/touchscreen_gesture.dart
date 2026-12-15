@@ -5,13 +5,10 @@ import 'package:input_actions_editor/model/gesture.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/stroke.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
-import 'package:meta_generator/meta_generator.dart';
 
 part 'touchscreen_gesture.freezed.dart';
-part 'touchscreen_gesture.g.dart';
 
 @freezed
-@withMeta
 sealed class TouchscreenGesture with _$TouchscreenGesture implements Gesture {
   const TouchscreenGesture._();
 

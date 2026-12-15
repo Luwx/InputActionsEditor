@@ -1,15 +1,13 @@
 import 'dart:async' show unawaited;
 
+import 'package:edit_tree/edit_tree.dart';
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
-import 'package:input_actions_editor/domain/diff/dirty_semantics.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
 import 'package:input_actions_editor/domain/inheritance/group_inheritance.dart';
 import 'package:input_actions_editor/model/condition.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
 import 'package:input_actions_editor/ui/common/attention_flash.dart';
 import 'package:input_actions_editor/ui/common/label_with_tooltip.dart';
-import 'package:input_actions_editor/ui/common/tree_table/tree_table.dart';
 import 'package:input_actions_editor/ui/common/unsaved_marker.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/conditions/catalog/variable_catalog.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/conditions/catalog/variable_picker.dart';
@@ -20,6 +18,7 @@ import 'package:input_actions_editor/ui/features/gestures/editor/conditions/widg
 import 'package:input_actions_editor/ui/features/gestures/editor/conditions/widgets/section_header.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/widgets/revealed_field.dart';
 import 'package:input_actions_editor/ui/l10n/context_ext.dart';
+import 'package:tree_table/tree_table.dart';
 
 class ConditionEditor extends StatelessWidget {
   /// Convenience constructor that reads/writes from [TriggerCommon.conditions].
@@ -124,7 +123,7 @@ class ConditionEditor extends StatelessWidget {
   final ValueChanged<InheritedCondition>? onOpenInheritedGroup;
 
   /// The field an undo lights up, marking the body rather than the title.
-  final ConfigDirtyField? revealField;
+  final Field<Object?, Object?>? revealField;
 
   Condition? get _effectiveCondition => condition ?? common?.conditions;
 

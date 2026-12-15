@@ -2,12 +2,13 @@ import 'package:flutter/material.dart' hide Action;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/config_queries.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/l10n/app_localizations.dart';
 import 'package:input_actions_editor/model/action.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
@@ -24,19 +25,19 @@ const _groupEditId = 901;
 const _gestureEditId = 9001;
 
 const _groupConfig = Config(
-  mouseNodes: [
-    GestureNode.group(
+  mouseEntries: [
+    GestureEntry.group(
       name: 'G1',
       editId: _groupEditId,
       threshold: '10',
-      children: [GestureNode.leaf(PressGesture(common: TriggerCommon()))],
+      children: [GestureEntry.single(PressGesture(common: TriggerCommon()))],
     ),
   ],
 );
 
 const _actionConfig = Config(
-  mouseNodes: [
-    GestureNode.leaf(
+  mouseEntries: [
+    GestureEntry.single(
       WheelGesture(
         direction: WheelDirection.down,
         common: TriggerCommon(
@@ -163,9 +164,11 @@ void main() {
                   : null,
               child: ScrollAnchorScope(
                 controller: anchorController,
-                child: const EditLocationScope(
+                child: EditLocationScope(
                   gesture: gesture,
-                  child: ActionListEditor(),
+                  child: ActionListEditor(
+                    source: ActionSource.gesture(gesture.editId),
+                  ),
                 ),
               ),
             ),
@@ -185,7 +188,9 @@ void main() {
 
     String? stored(ProviderContainer container) {
       final config = container.read(draftConfigProvider);
-      return actionsOf(gestureAt(config, gesture)!.common).single.interval;
+      return allActions(
+        gestureAt(config, gesture)!.common.actions,
+      ).single.interval;
     }
 
     testWidgets('text that is not a number is rejected', (tester) async {

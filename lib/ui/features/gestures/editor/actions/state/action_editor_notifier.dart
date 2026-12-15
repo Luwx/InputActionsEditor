@@ -1,17 +1,15 @@
 import 'package:collection/collection.dart';
+import 'package:edit_tree/edit_tree.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:input_actions_editor/domain/diff/dirty_semantics.dart';
-import 'package:input_actions_editor/domain/edit/config_edit.dart';
-import 'package:input_actions_editor/domain/edit/edit_ids.dart';
-import 'package:input_actions_editor/domain/edit/edit_scope.dart';
+import 'package:input_actions_editor/domain/edit/config_tree.dart';
 import 'package:input_actions_editor/domain/edit/edits/action_edits.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/edits/menu_edits.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/model/action.dart';
 import 'package:input_actions_editor/model/enums.dart';
-import 'package:input_actions_editor/projections/dirty_providers.dart';
-import 'package:input_actions_editor/projections/dirty_saved_providers.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/state/action_clipboard.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/state/action_rows.dart';
@@ -48,7 +46,6 @@ actionEditorProvider =
 @freezed
 abstract class ActionListEditorVm with _$ActionListEditorVm {
   const factory ActionListEditorVm({
-    required GestureLocation location,
     required List<TriggerAction> actions,
     required List<ActionRow> rows,
     required DirtyMarkState dirtyState,
@@ -87,10 +84,9 @@ enum ActionKind {
 }
 
 class ActionListEditorNotifier extends Notifier<ActionListEditorVm> {
-  ActionListEditorNotifier(this.source) : location = source.gesture;
+  ActionListEditorNotifier(this.source);
 
   final ActionSource source;
-  final GestureLocation location;
 
   List<ActionRow> _rows = const [];
 
@@ -103,43 +99,36 @@ class ActionListEditorNotifier extends Notifier<ActionListEditorVm> {
   @override
   ActionListEditorVm build() {
     final actions =
-        ref.watch(
-          configControllerProvider.select(
-            (state) => source.read(state.requireValue.draft),
-          ),
-        ) ??
-        const <TriggerAction>[];
+        selectSession(ref, (s) => s.actions(source))?.unlockView ?? const [];
     return ActionListEditorVm(
-      location: location,
       actions: actions,
-      rows: _keepRows(flattenActionRows(source, actions)),
-      dirtyState: ref.watch(actionListDirtyStateProvider(source)),
-      savedActions: ref.watch(savedActionListProvider(source)),
+      rows: _keepRows(flattenActionRows(actions)),
+      dirtyState: selectSession(ref, (s) => s.actionListDirty(source)),
+      savedActions: selectSession(
+        ref,
+        (s) => s.savedActions(source),
+      )?.unlockView,
     );
   }
 
-  void _dispatch(ConfigEdit edit) {
-    ref
-        .read(configControllerProvider.notifier)
-        .add(edit, scope: const GesturesScope());
-  }
+  void _edit(void Function(ConfigTree tree) body) =>
+      ref.read(configControllerProvider.notifier).edit(body);
 
-  void add(Action action, {int? parentKey}) {
-    _dispatch(
-      AddAction(
-        source,
-        TriggerAction(action: action, editId: reserveEditId()),
-        parentKey: parentKey,
-      ),
-    );
-  }
+  void add(Action action, {int? parentKey}) => _edit(
+    (tree) => tree.addAction(
+      source,
+      TriggerAction(action: action),
+      parentKey: parentKey,
+    ),
+  );
 
-  void remove(List<int> keys) => _dispatch(RemoveActions(source, keys));
+  void remove(List<int> keys) => _edit((tree) => tree.removeActions(keys));
 
-  void duplicate(List<int> keys) => _dispatch(DuplicateActions(source, keys));
+  void duplicate(List<int> keys) =>
+      _edit((tree) => tree.duplicateActions(keys));
 
-  void move(List<int> keys, {int? beforeKey, int? newParentKey}) => _dispatch(
-    MoveActions(
+  void move(List<int> keys, {int? beforeKey, int? newParentKey}) => _edit(
+    (tree) => tree.moveActions(
       source,
       keys,
       beforeKey: beforeKey,
@@ -151,8 +140,8 @@ class ActionListEditorNotifier extends Notifier<ActionListEditorVm> {
     List<TriggerAction> actions, {
     int? afterKey,
     int? parentKey,
-  }) => _dispatch(
-    InsertActions(
+  }) => _edit(
+    (tree) => tree.insertActions(
       source,
       actions,
       afterKey: afterKey,
@@ -162,10 +151,10 @@ class ActionListEditorNotifier extends Notifier<ActionListEditorVm> {
 
   /// Puts [keys] on the clipboard, in the order they appear in the tree.
   Future<void> copy(List<int> keys) async {
-    final draft = ref.read(configControllerProvider).requireValue.draft;
+    final session = ref.read(configSessionProvider);
     final actions = [
       for (final row in state.rows)
-        if (keys.contains(row.editId)) ?actionAt(draft, row.location),
+        if (keys.contains(row.editId)) ?session.action(row.location),
     ];
     if (actions.isNotEmpty) await ActionClipboard.write(actions);
   }
@@ -188,21 +177,12 @@ class ActionListEditorNotifier extends Notifier<ActionListEditorVm> {
     return true;
   }
 
-  void setEnabled(List<int> keys, {required bool enabled}) =>
-      _dispatch(SetActionsEnabled(source, keys, enabled: enabled));
+  void setEnabled(List<int> keys, {required bool enabled}) => _edit(
+    (tree) => tree.setActionsEnabled(keys, enabled: enabled),
+  );
 
   /// Restores the whole action list to its last-saved value as one undo step.
-  void revert() {
-    final savedActions = state.savedActions;
-    if (savedActions == null) return;
-    _dispatch(
-      SetLens<List<TriggerAction>>(
-        source.lens,
-        savedActions,
-        label: 'Revert actions',
-      ),
-    );
-  }
+  void revert() => _edit((tree) => tree.actions(source)?.revert());
 }
 
 class ActionEditorNotifier extends Notifier<ActionEditorVm> {
@@ -212,11 +192,7 @@ class ActionEditorNotifier extends Notifier<ActionEditorVm> {
 
   @override
   ActionEditorVm build() {
-    final action = ref.watch(
-      configControllerProvider.select(
-        (state) => actionAt(state.requireValue.draft, location),
-      ),
-    );
+    final action = selectSession(ref, (s) => s.action(location));
     return ActionEditorVm(
       location: location,
       action: action,
@@ -228,105 +204,71 @@ class ActionEditorNotifier extends Notifier<ActionEditorVm> {
     );
   }
 
-  void replaceInputEntries(List<InputEntry> entries) {
-    ref
-        .read(configControllerProvider.notifier)
-        .add(
-          SetLens<List<InputEntry>>(
-            actionInputEntriesLens(location),
-            entries,
-            label: 'Edit input entries',
-          ),
-          scope: const GesturesScope(),
-        );
-  }
+  ConfigController get _config => ref.read(configControllerProvider.notifier);
 
-  void setTriggerOn(TriggerOn on) => ref
-      .read(configControllerProvider.notifier)
-      .add(setActionTriggerOn(location, on), scope: const GesturesScope());
+  TrackedValue<TriggerAction>? _cell(ConfigTree tree) =>
+      tree.action(location)?.data;
 
-  void setConflicting(bool conflicting) {
-    final draft = ref.read(configControllerProvider).requireValue.draft;
-    final gesture = gestureAt(draft, location.gesture);
-    final on = actionAt(draft, location)?.on ?? TriggerOn.end;
-    ref
-        .read(configControllerProvider.notifier)
-        .add(
-          BatchEdit([
-            SetLens<bool>(actionConflictingLens(location), conflicting),
-            if (gesture != null &&
-                on is TriggerOn &&
-                !supportedTriggerOnOptions(
-                  gesture,
-                  conflicting: conflicting,
-                ).contains(on))
-              setActionTriggerOn(location, TriggerOn.end),
-          ], label: 'set conflicting'),
-          scope: const GesturesScope(),
-        );
-  }
+  void replaceInputEntries(List<InputEntry> entries) =>
+      _config.setField(_cell, actionInputEntriesField, entries);
+
+  void setTriggerOn(TriggerOn on) => _config.edit(
+    (tree) => tree.setActionTriggerOn(location, on),
+  );
+
+  void setConflicting(bool conflicting) => _config.edit((
+    tree,
+  ) {
+    final entity = tree.action(location);
+    final gesture = entity?.gesture?.draft;
+    if (entity == null) return;
+    entity.data.update((a) => a.copyWith(conflicting: conflicting));
+    final on = entity.data.value.on ?? TriggerOn.end;
+    if (gesture != null &&
+        on is TriggerOn &&
+        !supportedTriggerOnOptions(
+          gesture,
+          conflicting: conflicting,
+        ).contains(on)) {
+      tree.setActionTriggerOn(location, TriggerOn.end);
+    }
+  });
 
   void revertConflicting() {
-    final saved = ref.read(configControllerProvider).requireValue.saved;
-    final lens = actionConflictingLens(location);
-    if (saved == null || !lens.canGet(saved)) return;
-    setConflicting(lens.get(saved));
-  }
-
-  void _editMenu(
-    String label,
-    ContextMenuAction Function(ContextMenuAction menu) transform,
-  ) {
-    final draft = ref.read(configControllerProvider).requireValue.draft;
-    final menu = actionAt(draft, location)?.action;
-    if (menu is! ContextMenuAction) return;
-    final next = transform(menu);
-    if (next == menu) return;
-    ref
-        .read(configControllerProvider.notifier)
-        .add(
-          SetLens<List<MenuItem>>(
-            actionItemsLens(location),
-            next.items,
-            label: label,
-          ),
-          scope: const GesturesScope(),
-        );
+    final saved = ref.read(configSessionProvider).savedAction(location);
+    if (saved != null) setConflicting(saved.conflicting);
   }
 
   /// Adds [item] inside the submenu [parentKey], or right after [afterKey], or
   /// last. Returns the key it was given.
   int addMenuItem(MenuItem item, {int? parentKey, int? afterKey}) {
-    final key = reserveEditId();
-    final keyed = item.copyWith(editId: key);
-    _editMenu(
-      'add menu item',
-      (menu) => switch ((parentKey, afterKey)) {
-        (final parent?, _) => addItemToParent(menu, parent, keyed),
-        (_, final after?) => insertItemAfter(menu, after, keyed),
-        _ => addItem(menu, keyed),
-      },
+    final key = reserveNodeId();
+    _config.edit(
+      (tree) => tree.addMenuItem(
+        location,
+        item.copyWith(editId: key),
+        parentKey: parentKey,
+        afterKey: afterKey,
+      ),
     );
     return key;
   }
 
   void removeMenuItem(int key) =>
-      _editMenu('remove menu item', (menu) => removeItem(menu, key));
+      _config.edit((tree) => tree.removeMenuItem(key));
 
-  void moveMenuItem(int key, {int? beforeKey, int? newParentKey}) => _editMenu(
-    'move menu item',
-    (menu) => moveItem(
-      menu,
-      key,
-      beforeKey: beforeKey,
-      newParentKey: newParentKey,
-    ),
-  );
+  void moveMenuItem(int key, {int? beforeKey, int? newParentKey}) =>
+      _config.edit(
+        (tree) => tree.moveMenuItem(
+          location,
+          key,
+          beforeKey: beforeKey,
+          newParentKey: newParentKey,
+        ),
+      );
 
-  void setMenuItemIcon(int key, String? icon) => _editMenu(
-    'set menu icon',
-    (menu) => updateItem(
-      menu,
+  void setMenuItemIcon(int key, String? icon) => _config.edit(
+    (tree) => tree.updateMenuItem(
       key,
       (item) => switch (item) {
         final ActionMenuItem item => item.copyWith(icon: icon),
@@ -336,18 +278,8 @@ class ActionEditorNotifier extends Notifier<ActionEditorVm> {
     ),
   );
 
-  void replaceTextRules(List<TextSubstitutionRule> rules) {
-    ref
-        .read(configControllerProvider.notifier)
-        .add(
-          SetLens<List<TextSubstitutionRule>>(
-            actionRulesLens(location),
-            rules,
-            label: 'Edit replace text rules',
-          ),
-          scope: const GesturesScope(),
-        );
-  }
+  void replaceTextRules(List<TextSubstitutionRule> rules) =>
+      _config.setField(_cell, actionRulesField, rules);
 }
 
 ActionKind _kindOf(Action? action) => switch (action) {

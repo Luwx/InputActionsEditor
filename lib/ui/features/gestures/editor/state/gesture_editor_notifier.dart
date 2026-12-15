@@ -1,18 +1,15 @@
+import 'package:edit_tree/edit_tree.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:input_actions_editor/domain/diff/dirty_semantics.dart';
-import 'package:input_actions_editor/domain/edit/config_edit.dart';
-import 'package:input_actions_editor/domain/edit/edit_scope.dart';
 import 'package:input_actions_editor/domain/edit/edits/gesture_edits.dart';
 import 'package:input_actions_editor/domain/edit/edits/stroke_edits.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/model/gesture.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/stroke.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
-import 'package:input_actions_editor/projections/dirty_providers.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/gesture_editor_actions.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/state/edit_location_scope.dart';
@@ -55,33 +52,24 @@ class GestureEditorNotifier extends Notifier<GestureEditorState> {
 
   @override
   GestureEditorState build() {
-    final gesture = selectSession(
-      ref,
-      (session) => gestureAt(session.draft, location),
-    );
-    final triggerDirtyState = selectSession(
-      ref,
-      (session) => gestureTriggerConfigDirtyState(session, location),
-    );
-    final savedGesture = selectSession(
-      ref,
-      (session) => gestureAt(session.saved, location),
-    );
+    final gesture = selectSession(ref, (s) => s.gesture(location));
     return GestureEditorState(
       location: location,
       gesture: gesture,
       common: gesture?.common,
-      triggerDirtyState: triggerDirtyState,
-      savedGesture: savedGesture,
+      triggerDirtyState: selectSession(
+        ref,
+        (s) => s.triggerConfigDirty(location),
+      ),
+      savedGesture: selectSession(ref, (s) => s.savedGesture(location)),
     );
   }
 
-  void updateCommon(TriggerCommon Function(TriggerCommon) update) {
-    _config.add(
-      UpdateGestureCommon(location, update),
-      scope: const GesturesScope(),
-    );
-  }
+  void updateCommon(TriggerCommon Function(TriggerCommon) update) =>
+      _config.edit(
+        (tree) => tree.updateCommon(location, update),
+        slot: location,
+      );
 
   void rename(String name) {
     updateCommon((common) => common.copyWith(name: name.isEmpty ? null : name));
@@ -91,61 +79,50 @@ class GestureEditorNotifier extends Notifier<GestureEditorState> {
     updateCommon((common) => common.copyWith(enabled: enabled ? null : false));
   }
 
-  void resetDefaults(Object gesture) {
-    updateGesture((_) => resetGestureToDefaults(gesture));
-  }
-
-  void duplicate() {
-    _config.add(DuplicateGestures([location]), scope: const GesturesScope());
-  }
-
-  void delete() {
-    _config.add(RemoveGestures([location]), scope: const GesturesScope());
-  }
-
-  void updateGesture(Object Function(Object) update) {
-    _config.add(
-      UpdateGesture(location, (gesture) => update(gesture) as Gesture),
-      scope: const GesturesScope(),
+  void resetDefaults(Object gesture) => _config.edit((tree) {
+    tree.updateGesture(
+      location,
+      (_) => resetGestureToDefaults(gesture) as Gesture,
     );
-  }
+    tree.gesture(location)?.actions.items = const [];
+  });
+
+  void duplicate() => _config.edit(
+    (tree) => tree.duplicateGestures([location]),
+  );
+
+  void delete() => _config.edit((tree) => tree.removeGestures([location]));
+
+  void updateGesture(Object Function(Object) update) => _config.edit(
+    (tree) => tree.updateGesture(location, (g) => update(g) as Gesture),
+    slot: location,
+  );
 
   void removeRawOption(String option) {
     final extra = state.common?.extra;
     if (extra == null) return;
-    _config.add(
-      SetLens(
-        gestureExtraLens(location),
-        {...extra}..remove(option),
-        label: 'delete $option',
+    _config.edit(
+      (tree) => tree.updateCommon(
+        location,
+        (common) => common.copyWith(extra: {...extra}..remove(option)),
       ),
-      scope: const GesturesScope(),
     );
   }
 
-  void renameStroke(String data, String? name) {
-    _config.add(RenameStroke(data, name), scope: const GesturesScope());
-  }
+  void renameStroke(String data, String? name) =>
+      _config.edit((tree) => tree.renameStroke(data, name));
 
-  void insertStrokes(List<Stroke> strokes, {int? at}) {
-    _config.add(
-      InsertStrokes(location, strokes, at: at),
-      scope: const GesturesScope(),
-    );
-  }
+  void insertStrokes(List<Stroke> strokes, {int? at}) => _config.edit(
+    (tree) => tree.insertStrokes(location, strokes, at: at),
+  );
 
   void updateMouse(MouseGesture Function(MouseGesture) update) =>
       updateGesture((g) => update(g as MouseGesture));
 
-  void discardChanges() {
-    final saved = state.savedGesture;
-    if (saved == null) return;
-    updateGesture(
-      (current) => saved.withCommon(
-        saved.common.copyWith(editId: (current as Gesture).common.editId),
-      ),
-    );
-  }
+  /// The whole gesture, actions included, back to its saved state.
+  void discardChanges() => _config.edit(
+    (tree) => tree.gesture(location)?.revert(),
+  );
 
   void revertTriggerConfig(Gesture saved) {
     updateGesture((g) {
@@ -154,8 +131,6 @@ class GestureEditorNotifier extends Notifier<GestureEditorState> {
         saved.common.copyWith(
           name: current.common.name,
           enabled: current.common.enabled,
-          editId: current.common.editId,
-          actions: current.common.actions,
         ),
       );
     });
@@ -169,7 +144,7 @@ extension ScopedGestureAccess on WidgetRef {
     T? Function(Gesture? gesture) select,
   ) {
     final scope = EditLocationScope.maybeOf(context);
-    final location = scope?.gesture ?? scope?.action?.gesture;
+    final location = scope?.gesture;
     if (location == null) return null;
     return watch(
       gestureEditorProvider(location).select((s) => select(s.gesture)),

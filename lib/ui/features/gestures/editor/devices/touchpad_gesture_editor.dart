@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/model/touchpad_gesture.dart';
 import 'package:input_actions_editor/ui/debug/print_build.dart';
@@ -58,15 +59,15 @@ class _TouchpadTriggerSection extends ConsumerWidget {
         builder: (context) {
           final modeField = ref.gestureField(
             context,
-            touchpadSwipeModeLens,
+            gestureSwipeModeField,
           );
           return RevealedField(
-            field: ConfigDirtyField.touchpadSwipeMode,
+            field: gestureSwipeModeField,
             child: SwipeModeSelector(
               mode: modeField.value,
               onModeChanged: (mode) => tagEdits(
                 context,
-                (touchpadSwipeModeLens, location),
+                (gestureSwipeModeField, location),
                 () => modeField.onChanged(mode),
               ),
             ),
@@ -77,10 +78,10 @@ class _TouchpadTriggerSection extends ConsumerWidget {
         builder: (context) {
           final directionField = ref.gestureField(
             context,
-            touchpadPinchDirectionLens,
+            pinchDirectionField,
           );
           return RevealedField(
-            field: ConfigDirtyField.touchpadPinchDirection,
+            field: pinchDirectionField,
             child: PinchSection(
               direction: directionField.value,
               onDirectionChanged: directionField.onChanged,
@@ -92,10 +93,10 @@ class _TouchpadTriggerSection extends ConsumerWidget {
         builder: (context) {
           final directionField = ref.gestureField(
             context,
-            touchpadRotateDirectionLens,
+            rotationDirectionField,
           );
           return RevealedField(
-            field: ConfigDirtyField.touchpadRotateDirection,
+            field: rotationDirectionField,
             child: RotationDirectionSelect(
               direction: directionField.value,
               onDirectionChanged: directionField.onChanged,
@@ -127,10 +128,10 @@ class _TouchpadTriggerSection extends ConsumerWidget {
         builder: (context) {
           final strokesField = ref.gestureField(
             context,
-            touchpadStrokeStrokesLens,
+            gestureStrokesField,
           );
           return RevealedField(
-            field: ConfigDirtyField.touchpadStrokeStrokes,
+            field: gestureStrokesField,
             child: StrokesField(
               strokes: strokesField.value,
               onStrokesChanged: strokesField.onChanged,

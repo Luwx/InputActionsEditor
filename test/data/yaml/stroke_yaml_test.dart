@@ -2,14 +2,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:input_actions_editor/data/config_decoder.dart';
 import 'package:input_actions_editor/data/config_encoder.dart';
 import 'package:input_actions_editor/data/yaml/stroke_yaml.dart';
+import 'package:input_actions_editor/domain/edit/config_tree.dart';
 import 'package:input_actions_editor/domain/edit/edits/stroke_edits.dart';
 import 'package:input_actions_editor/model/config.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/stroke.dart';
 import 'package:input_actions_editor/model/touchpad_gesture.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
 import 'package:yaml/yaml.dart';
+
+import '../../helpers/seeded_config_controller.dart';
 
 const _up = 'MGQA0DMnPMwwAGQA';
 const _down = 'MAAAMTNkZAA=';
@@ -64,8 +67,12 @@ List<Stroke> _mouseStrokes(Config config) =>
 List<Stroke> _touchpadStrokes(Config config) =>
     (config.touchpadGestures.single as TouchpadStrokeGesture).strokes;
 
-Config _renamed(String yaml, String data, String? name) =>
-    RenameStroke(data, name).apply(decodeConfig(yaml));
+/// Without editIds, as a decoded config has none.
+Config _renamed(String yaml, String data, String? name) {
+  final config = decodeConfig(yaml);
+  final tree = ConfigTree(config)..renameStroke(data, name);
+  return preserveNodeIds(from: config, to: tree.root.draft);
+}
 
 String _saved(String yaml, String data, String? name) =>
     encodeConfig(_renamed(yaml, data, name), yaml);
@@ -238,9 +245,9 @@ mouse:
       final edited = decodeConfig(source);
       final first = edited.mouseGestures.first as StrokeGesture;
       final moved = edited.copyWith(
-        mouseNodes: [
-          GestureNode.leaf(first.copyWith(common: const TriggerCommon())),
-          ...edited.mouseNodes.skip(1),
+        mouseEntries: [
+          GestureEntry.single(first.copyWith(common: const TriggerCommon())),
+          ...edited.mouseEntries.skip(1),
         ],
       );
       final saved = encodeConfig(moved, source);
@@ -254,8 +261,8 @@ mouse:
       final config = decodeConfig(_named);
       final mouse = config.mouseGestures.single as StrokeGesture;
       final edited = config.copyWith(
-        mouseNodes: [
-          GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(
             mouse.copyWith(strokes: [...mouse.strokes, const Stroke(_up)]),
           ),
         ],
@@ -271,7 +278,7 @@ mouse:
         strokes: [Stroke(_up, name: 'swipe_up')],
       );
       final snippet = encodeConfig(
-        const Config(mouseNodes: [GestureNode.leaf(gesture)]),
+        const Config(mouseEntries: [GestureEntry.single(gesture)]),
         '',
       );
 

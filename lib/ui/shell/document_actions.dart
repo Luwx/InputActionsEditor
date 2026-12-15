@@ -1,13 +1,12 @@
 import 'dart:async' show unawaited;
 
+import 'package:edit_tree/edit_tree.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:forui/forui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:input_actions_editor/app_state/navigation/app_destination.dart';
 import 'package:input_actions_editor/app_state/navigation/nav_controller.dart';
-import 'package:input_actions_editor/domain/diff/dirty_semantics.dart';
-import 'package:input_actions_editor/projections/dirty_providers.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
 import 'package:input_actions_editor/ui/common/app_dialog.dart';
 import 'package:input_actions_editor/ui/common/clipboard_load_dialog.dart';
@@ -161,7 +160,7 @@ Future<void> saveConfigDocument(BuildContext context, WidgetRef ref) async {
   final l10n = context.l10n;
   final bool saved;
   if (ref.read(currentViewProvider) == AppView.settings) {
-    if (!ref.read(settingsDirtyStateProvider).isDirty) return;
+    if (!ref.read(configSessionProvider).settingsDirty.isDirty) return;
     saved = await controller.saveSettings();
   } else {
     if (!(ref.read(configControllerProvider).value?.isDirty ?? false)) return;

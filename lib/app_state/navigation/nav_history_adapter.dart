@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:input_actions_editor/app_state/navigation/app_destination.dart';
 import 'package:input_actions_editor/app_state/navigation/nav_controller.dart';
-import 'package:input_actions_editor/ui/mini_router/mini_router.dart';
+import 'package:mini_router/mini_router.dart';
 
 /// Bridges the Riverpod [navProvider] to MiniRouter's [MiniHistory] contract.
 ///

@@ -1,21 +1,78 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:input_actions_editor/domain/edit/config_tree.dart';
+import 'package:input_actions_editor/model/action.dart';
 import 'package:input_actions_editor/model/config.dart';
+import 'package:input_actions_editor/model/enums.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
+
+/// [config] with an editId on every gesture, group and action.
+Config assignEditIds(Config config) => ConfigTree(config).root.draft;
+
+/// [to] with [from]'s editIds, matched by tree position.
+Config preserveNodeIds({required Config from, required Config to}) {
+  List<TriggerAction> actions(
+    List<TriggerAction> from,
+    List<TriggerAction> to,
+  ) => [
+    for (final (i, action) in to.indexed)
+      if (i >= from.length)
+        action
+      else
+        action.copyWith(
+          editId: from[i].editId,
+          action: switch ((from[i].action, action.action)) {
+            (ActionGroup(actions: final a), ActionGroup(actions: final b)) =>
+              ActionGroup(actions: actions(a, b)),
+            (_, final other) => other,
+          },
+        ),
+  ];
+
+  List<GestureEntry> nodes(List<GestureEntry> from, List<GestureEntry> to) => [
+    for (final (i, node) in to.indexed)
+      switch ((i < from.length ? from[i] : null, node)) {
+        (SingleGesture(gesture: final a), SingleGesture(gesture: final b)) =>
+          GestureEntry.single(
+            b.withCommon(
+              b.common.copyWith(
+                editId: a.common.editId,
+                actions: actions(a.common.actions, b.common.actions),
+              ),
+            ),
+          ),
+        (final GestureGroup a, final GestureGroup b) => b.copyWith(
+          editId: a.editId,
+          children: nodes(a.children, b.children),
+        ),
+        _ => node,
+      },
+  ];
+
+  var result = to;
+  for (final device in DeviceType.values) {
+    result = result.withEntriesForDevice(
+      device,
+      nodes(from.entriesForDevice(device), to.entriesForDevice(device)),
+    );
+  }
+  return result;
+}
 
 /// Seeds a session whose draft and saved baseline are the same config.
 ///
 // The future resolves synchronously so the first build already sees AsyncData:
 // widgets that read `requireValue` are pumped without the root load gate.
 class SeededController extends ConfigController {
-  SeededController(Config seed) : _normalized = assignEditIds(seed);
+  SeededController(this.seed);
 
-  final Config _normalized;
+  final Config seed;
 
   @override
   Future<EditSession> build() =>
-      SynchronousFuture(EditSession(draft: _normalized, saved: _normalized));
+      SynchronousFuture(startSession(draft: seed, saved: seed));
 }
 
 /// Seeds a session whose saved baseline differs from the draft. The two share
@@ -31,9 +88,9 @@ class DivergingController extends ConfigController {
   Future<EditSession> build() {
     final draft = assignEditIds(current);
     return SynchronousFuture(
-      EditSession(
+      startSession(
         draft: draft,
-        saved: saved == null ? null : preserveEditIds(from: draft, to: saved!),
+        saved: saved == null ? null : preserveNodeIds(from: draft, to: saved!),
       ),
     );
   }

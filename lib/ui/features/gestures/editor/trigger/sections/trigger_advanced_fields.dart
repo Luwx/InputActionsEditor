@@ -3,9 +3,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/domain/inheritance/group_inheritance.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
 import 'package:input_actions_editor/ui/common/label_with_tooltip.dart';
 import 'package:input_actions_editor/ui/common/unsaved_marker.dart';
@@ -41,18 +42,17 @@ class TriggerAdvancedFields extends ConsumerWidget {
   final List<InheritedCondition> inheritedConditions;
 
   /// Which of [TriggerAdvancedField] a group shares with its subtree.
-  static Set<TriggerAdvancedField> nonDefaultGroupFields(GestureGroupNode g) =>
-      {
-        if (g.id != null) TriggerAdvancedField.id,
-        if (g.threshold != null) TriggerAdvancedField.threshold,
-        if (g.resumeTimeout != null) TriggerAdvancedField.resumeTimeout,
-        if (g.accelerated != null) TriggerAdvancedField.accelerated,
-        if (g.blockEvents != null) TriggerAdvancedField.blockEvents,
-        if (g.clearModifiers != null) TriggerAdvancedField.clearModifiers,
-        if (g.setLastTrigger != null) TriggerAdvancedField.setLastTrigger,
-        if (g.conditions != null) TriggerAdvancedField.conditions,
-        if (g.endConditions != null) TriggerAdvancedField.endConditions,
-      };
+  static Set<TriggerAdvancedField> nonDefaultGroupFields(GestureGroup g) => {
+    if (g.id != null) TriggerAdvancedField.id,
+    if (g.threshold != null) TriggerAdvancedField.threshold,
+    if (g.resumeTimeout != null) TriggerAdvancedField.resumeTimeout,
+    if (g.accelerated != null) TriggerAdvancedField.accelerated,
+    if (g.blockEvents != null) TriggerAdvancedField.blockEvents,
+    if (g.clearModifiers != null) TriggerAdvancedField.clearModifiers,
+    if (g.setLastTrigger != null) TriggerAdvancedField.setLastTrigger,
+    if (g.conditions != null) TriggerAdvancedField.conditions,
+    if (g.endConditions != null) TriggerAdvancedField.endConditions,
+  };
 
   static bool hasNonDefaultFields(TriggerCommon c) =>
       c.conditions != null ||
@@ -90,8 +90,8 @@ class TriggerAdvancedFields extends ConsumerWidget {
     );
 
     Widget flag(
-      GestureSchemaField<bool> field,
-      GroupSchemaField<bool> groupField,
+      GestureField<bool> field,
+      GroupField<bool> groupField,
       String label,
       Widget tooltip,
     ) => InheritableField(
@@ -256,7 +256,7 @@ class TriggerAdvancedFields extends ConsumerWidget {
                     .read(selectedGroupProvider.notifier)
                     .open(GestureGroupLocation(device: device, editId: editId));
               },
-              revealField: field.dirtyField,
+              revealField: field.field,
             ),
           ),
         if (visible(TriggerAdvancedField.endConditions))
@@ -274,7 +274,7 @@ class TriggerAdvancedFields extends ConsumerWidget {
               bodyBackgroundColor: conditionsBodyBackgroundColor,
               onConditionChanged: field.onChanged,
               mixed: field.mixed,
-              revealField: field.dirtyField,
+              revealField: field.field,
             ),
           ),
       ],
@@ -292,7 +292,7 @@ class _TextRow<T> extends HookWidget {
     this.validate,
   });
 
-  final SchemaEditableField<T> field;
+  final EditableField<T> field;
   final Widget label;
   final String hint;
   final List<TextInputFormatter>? inputFormatters;
@@ -339,36 +339,28 @@ enum TriggerAdvancedField {
   endConditions,
 }
 
-extension TriggerAdvancedFieldSchema on TriggerAdvancedField {
-  ConfigDirtyField get dirtyField => switch (this) {
-    TriggerAdvancedField.id => ConfigDirtyField.gestureId,
-    TriggerAdvancedField.threshold => ConfigDirtyField.gestureThreshold,
-    TriggerAdvancedField.resumeTimeout => ConfigDirtyField.gestureResumeTimeout,
-    TriggerAdvancedField.accelerated => ConfigDirtyField.gestureAccelerated,
-    TriggerAdvancedField.blockEvents => ConfigDirtyField.gestureBlockEvents,
-    TriggerAdvancedField.clearModifiers =>
-      ConfigDirtyField.gestureClearModifiers,
-    TriggerAdvancedField.setLastTrigger =>
-      ConfigDirtyField.gestureSetLastTrigger,
-    TriggerAdvancedField.conditions => ConfigDirtyField.gestureConditions,
-    TriggerAdvancedField.endConditions => ConfigDirtyField.gestureEndConditions,
+extension TriggerAdvancedFieldFields on TriggerAdvancedField {
+  GestureField<Object?> get field => switch (this) {
+    TriggerAdvancedField.id => gestureIdField,
+    TriggerAdvancedField.threshold => gestureThresholdField,
+    TriggerAdvancedField.resumeTimeout => gestureResumeTimeoutField,
+    TriggerAdvancedField.accelerated => gestureAcceleratedField,
+    TriggerAdvancedField.blockEvents => gestureBlockEventsField,
+    TriggerAdvancedField.clearModifiers => gestureClearModifiersField,
+    TriggerAdvancedField.setLastTrigger => gestureSetLastTriggerField,
+    TriggerAdvancedField.conditions => gestureConditionsField,
+    TriggerAdvancedField.endConditions => gestureEndConditionsField,
   };
 
-  ConfigDirtyField get groupDirtyField => switch (this) {
-    TriggerAdvancedField.id => ConfigDirtyField.gestureGroupId,
-    TriggerAdvancedField.threshold => ConfigDirtyField.gestureGroupThreshold,
-    TriggerAdvancedField.resumeTimeout =>
-      ConfigDirtyField.gestureGroupResumeTimeout,
-    TriggerAdvancedField.accelerated =>
-      ConfigDirtyField.gestureGroupAccelerated,
-    TriggerAdvancedField.blockEvents =>
-      ConfigDirtyField.gestureGroupBlockEvents,
-    TriggerAdvancedField.clearModifiers =>
-      ConfigDirtyField.gestureGroupClearModifiers,
-    TriggerAdvancedField.setLastTrigger =>
-      ConfigDirtyField.gestureGroupSetLastTrigger,
-    TriggerAdvancedField.conditions => ConfigDirtyField.gestureGroupConditions,
-    TriggerAdvancedField.endConditions =>
-      ConfigDirtyField.gestureGroupEndConditions,
+  GroupField<Object?> get groupField => switch (this) {
+    TriggerAdvancedField.id => gestureGroupIdField,
+    TriggerAdvancedField.threshold => gestureGroupThresholdField,
+    TriggerAdvancedField.resumeTimeout => gestureGroupResumeTimeoutField,
+    TriggerAdvancedField.accelerated => gestureGroupAcceleratedField,
+    TriggerAdvancedField.blockEvents => gestureGroupBlockEventsField,
+    TriggerAdvancedField.clearModifiers => gestureGroupClearModifiersField,
+    TriggerAdvancedField.setLastTrigger => gestureGroupSetLastTriggerField,
+    TriggerAdvancedField.conditions => gestureGroupConditionsField,
+    TriggerAdvancedField.endConditions => gestureGroupEndConditionsField,
   };
 }

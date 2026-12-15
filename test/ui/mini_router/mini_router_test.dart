@@ -20,7 +20,7 @@ import 'package:input_actions_editor/ui/features/history/state/recognition_histo
 import 'package:input_actions_editor/ui/features/settings/device_rules_editor.dart';
 import 'package:input_actions_editor/ui/features/settings/effect_settings_screen.dart';
 import 'package:input_actions_editor/ui/features/settings/state/device_settings_section_provider.dart';
-import 'package:input_actions_editor/ui/mini_router/mini_router.dart';
+import 'package:mini_router/mini_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/seeded_config_controller.dart';

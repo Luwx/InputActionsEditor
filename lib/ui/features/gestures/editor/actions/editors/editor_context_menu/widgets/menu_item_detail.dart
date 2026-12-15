@@ -2,11 +2,9 @@ import 'package:flutter/material.dart' hide Action;
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:forui/forui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:input_actions_editor/domain/edit/edit_scope.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
-import 'package:input_actions_editor/domain/edit/schema/lens.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/model/action.dart';
-import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/ui/common/icon_picker/icon_picker_dialog.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/editors/editor_context_menu/widgets/menu_item_icon.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/widgets/action_meta.dart';
@@ -37,16 +35,8 @@ class MenuItemDetail extends ConsumerWidget {
       color: colors.mutedForeground,
     );
 
-    EditableField<T> field<T>(Lens<Config, T> lens, T Function() fallback) =>
-        ref.field<T>(
-          lens,
-          scope: const GesturesScope(),
-          fallbackValue: fallback,
-          canRead: (config) => menuItemAt(config, location) != null,
-        );
-
-    Widget textField(Lens<Config, String> lens) {
-      final text = field<String>(lens, () => '');
+    Widget textField(MenuItemField<String> field) {
+      final text = ref.menuItemField(location, field, fallback: () => '');
       return _TextField(
         label: l10n.actionContextMenuTextLabel,
         text: text.value,
@@ -55,8 +45,8 @@ class MenuItemDetail extends ConsumerWidget {
       );
     }
 
-    Widget iconField(Lens<Config, String?> lens) {
-      final icon = field<String?>(lens, () => null);
+    Widget iconField(MenuItemField<String?> field) {
+      final icon = ref.menuItemField(location, field);
       return _IconPickerField(
         label: l10n.actionContextMenuIconLabel,
         hint: l10n.iconPickerNoIcon,
@@ -70,14 +60,14 @@ class MenuItemDetail extends ConsumerWidget {
     }
 
     Widget textAndIcon(
-      Lens<Config, String> textLens,
-      Lens<Config, String?> iconLens,
+      MenuItemField<String> text,
+      MenuItemField<String?> icon,
     ) => Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(flex: 2, child: iconField(iconLens)),
+        Expanded(flex: 2, child: iconField(icon)),
         const SizedBox(width: 12),
-        Expanded(flex: 3, child: textField(textLens)),
+        Expanded(flex: 3, child: textField(text)),
       ],
     );
 
@@ -86,16 +76,16 @@ class MenuItemDetail extends ConsumerWidget {
       ActionMenuItem(:final actions) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          textAndIcon(menuItemTextLens(location), menuItemIconLens(location)),
+          textAndIcon(menuItemTextField, menuItemIconField),
           const SizedBox(height: 12),
           _ActionsTile(actions: actions, onPress: onShowActions),
         ],
       ),
       SubMenuItem() => textAndIcon(
-        menuItemSubMenuTextLens(location),
-        menuItemSubMenuIconLens(location),
+        menuItemSubMenuTextField,
+        menuItemSubMenuIconField,
       ),
-      SectionMenuItem() => textField(menuItemSectionTextLens(location)),
+      SectionMenuItem() => textField(menuItemSectionTextField),
       SeparatorMenuItem() => Text(
         l10n.actionContextMenuSeparatorLabel,
         style: muted,

@@ -2,9 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
-import 'package:input_actions_editor/domain/edit/schema/lens.dart';
-import 'package:input_actions_editor/model/config.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
 import 'package:input_actions_editor/model/device_rule.dart';
 import 'package:input_actions_editor/ui/features/settings/number_input_formatters.dart';
 import 'package:input_actions_editor/ui/helpers/editable_field.dart';
@@ -28,67 +26,53 @@ class DeviceRulePropertiesForm extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    void upd(DeviceRuleProperties p) => onChanged(p);
-    EditableField<T>? field<T>(
-      Lens<Config, T> Function(DeviceRuleLocation location) lens,
-      T fallback,
-    ) {
+    EditableField<T>? field<T>(Field<DeviceRuleProperties, T> property) {
       final index = ruleIndex;
-      if (index == null) return null;
-      return ref.settingsField(
-        lens(DeviceRuleLocation(deviceRuleIndex: index)),
-        fallbackValue: () => fallback,
-      );
+      return index == null
+          ? null
+          : ref.settingsField(deviceRuleProperty(index, property));
     }
 
-    Widget boolChip({
-      required String label,
-      required bool? value,
-      required Lens<Config, bool?> Function(DeviceRuleLocation location) lens,
-      required DeviceRuleProperties Function(bool? value) update,
-    }) {
-      final editable = field(lens, value);
+    void Function(T value) write<T>(
+      Field<DeviceRuleProperties, T> property,
+      EditableField<T>? editable,
+    ) =>
+        editable?.onChanged ??
+        (value) => onChanged(property.write(properties, value));
+
+    Widget boolChip(String label, Field<DeviceRuleProperties, bool?> property) {
+      final editable = field(property);
       return _BoolChip(
         label: label,
-        value: editable?.value ?? value,
-        onChanged: (v) =>
-            editable == null ? upd(update(v)) : editable.onChanged(v),
+        value: editable?.value ?? property.read(properties),
+        onChanged: write(property, editable),
         colors: colors,
         typography: typography,
       );
     }
 
-    Widget numberChip({
-      required String label,
-      required double? value,
-      required Lens<Config, double?> Function(DeviceRuleLocation location) lens,
-      required DeviceRuleProperties Function(double? value) update,
-    }) {
-      final editable = field(lens, value);
+    Widget numberChip(
+      String label,
+      Field<DeviceRuleProperties, double?> property,
+    ) {
+      final editable = field(property);
       return _NumberChip(
         label: label,
-        value: editable?.value ?? value,
-        onChanged: (v) =>
-            editable == null ? upd(update(v)) : editable.onChanged(v),
+        value: editable?.value ?? property.read(properties),
+        onChanged: write(property, editable),
         colors: colors,
         typography: typography,
       );
     }
 
-    Widget intChip({
-      required String label,
-      required int? value,
-      required Lens<Config, int?> Function(DeviceRuleLocation location) lens,
-      required DeviceRuleProperties Function(int? value) update,
-    }) {
-      final editable = field(lens, value);
+    Widget intChip(String label, Field<DeviceRuleProperties, int?> property) {
+      final editable = field(property);
+      final onChanged = write(property, editable);
       return _NumberChip(
         label: label,
-        value: (editable?.value ?? value)?.toDouble(),
+        value: (editable?.value ?? property.read(properties))?.toDouble(),
         isInt: true,
-        onChanged: (v) => editable == null
-            ? upd(update(v?.toInt()))
-            : editable.onChanged(v?.toInt()),
+        onChanged: (v) => onChanged(v?.toInt()),
         colors: colors,
         typography: typography,
       );
@@ -106,96 +90,24 @@ class DeviceRulePropertiesForm extends ConsumerWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
+            boolChip('ignore', ignoreProperty),
+            boolChip('grab', grabProperty),
+            intChip('motion_timeout', motionTimeoutProperty),
+            numberChip('motion_threshold', motionThresholdProperty),
+            intChip('press_timeout', pressTimeoutProperty),
+            numberChip('swipe.angle_tolerance', swipeAngleToleranceProperty),
             boolChip(
-              label: 'ignore',
-              value: properties.ignore,
-              lens: deviceRulePropertiesIgnoreLens,
-              update: (v) => properties.copyWith(ignore: v),
+              'unblock_buttons_on_timeout',
+              unblockButtonsOnTimeoutProperty,
             ),
-            boolChip(
-              label: 'grab',
-              value: properties.grab,
-              lens: deviceRulePropertiesGrabLens,
-              update: (v) => properties.copyWith(grab: v),
-            ),
-            intChip(
-              label: 'motion_timeout',
-              value: properties.motionTimeout,
-              lens: deviceRulePropertiesMotionTimeoutLens,
-              update: (v) => properties.copyWith(motionTimeout: v),
-            ),
-            numberChip(
-              label: 'motion_threshold',
-              value: properties.motionThreshold,
-              lens: deviceRulePropertiesMotionThresholdLens,
-              update: (v) => properties.copyWith(motionThreshold: v),
-            ),
-            intChip(
-              label: 'press_timeout',
-              value: properties.pressTimeout,
-              lens: deviceRulePropertiesPressTimeoutLens,
-              update: (v) => properties.copyWith(pressTimeout: v),
-            ),
-            numberChip(
-              label: 'swipe.angle_tolerance',
-              value: properties.swipeAngleTolerance,
-              lens: deviceRulePropertiesSwipeAngleToleranceLens,
-              update: (v) => properties.copyWith(swipeAngleTolerance: v),
-            ),
-            boolChip(
-              label: 'unblock_buttons_on_timeout',
-              value: properties.unblockButtonsOnTimeout,
-              lens: deviceRulePropertiesUnblockButtonsOnTimeoutLens,
-              update: (v) => properties.copyWith(unblockButtonsOnTimeout: v),
-            ),
-            boolChip(
-              label: 'buttonpad',
-              value: properties.buttonpad,
-              lens: deviceRulePropertiesButtonpadLens,
-              update: (v) => properties.copyWith(buttonpad: v),
-            ),
-            intChip(
-              label: 'click_timeout',
-              value: properties.clickTimeout,
-              lens: deviceRulePropertiesClickTimeoutLens,
-              update: (v) => properties.copyWith(clickTimeout: v),
-            ),
-            boolChip(
-              label: 'handle_evdev_events',
-              value: properties.handleEvdevEvents,
-              lens: deviceRulePropertiesHandleEvdevEventsLens,
-              update: (v) => properties.copyWith(handleEvdevEvents: v),
-            ),
-            numberChip(
-              label: 'motion_threshold_2',
-              value: properties.motionThreshold2,
-              lens: deviceRulePropertiesMotionThreshold2Lens,
-              update: (v) => properties.copyWith(motionThreshold2: v),
-            ),
-            numberChip(
-              label: 'motion_threshold_3',
-              value: properties.motionThreshold3,
-              lens: deviceRulePropertiesMotionThreshold3Lens,
-              update: (v) => properties.copyWith(motionThreshold3: v),
-            ),
-            intChip(
-              label: 'pressure_ranges.finger',
-              value: properties.pressureRangesFinger,
-              lens: deviceRulePropertiesPressureRangesFingerLens,
-              update: (v) => properties.copyWith(pressureRangesFinger: v),
-            ),
-            intChip(
-              label: 'pressure_ranges.thumb',
-              value: properties.pressureRangesThumb,
-              lens: deviceRulePropertiesPressureRangesThumbLens,
-              update: (v) => properties.copyWith(pressureRangesThumb: v),
-            ),
-            intChip(
-              label: 'pressure_ranges.palm',
-              value: properties.pressureRangesPalm,
-              lens: deviceRulePropertiesPressureRangesPalmLens,
-              update: (v) => properties.copyWith(pressureRangesPalm: v),
-            ),
+            boolChip('buttonpad', buttonpadProperty),
+            intChip('click_timeout', clickTimeoutProperty),
+            boolChip('handle_evdev_events', handleEvdevEventsProperty),
+            numberChip('motion_threshold_2', motionThreshold2Property),
+            numberChip('motion_threshold_3', motionThreshold3Property),
+            intChip('pressure_ranges.finger', pressureRangesFingerProperty),
+            intChip('pressure_ranges.thumb', pressureRangesThumbProperty),
+            intChip('pressure_ranges.palm', pressureRangesPalmProperty),
           ],
         ),
         if (properties.isEmpty)

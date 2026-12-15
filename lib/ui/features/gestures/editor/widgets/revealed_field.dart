@@ -1,11 +1,11 @@
 import 'dart:async';
 
+import 'package:edit_tree/edit_tree.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
-import 'package:input_actions_editor/projections/reveal_providers.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
 import 'package:input_actions_editor/store/edit_reveal_provider.dart';
 import 'package:input_actions_editor/ui/common/attention_flash.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/state/edit_location_scope.dart';
@@ -16,39 +16,23 @@ import 'package:input_actions_editor/ui/features/gestures/editor/state/edit_loca
 /// Reads the location from the enclosing [EditLocationScope], so an action
 /// field resolves against its action and everything else against the gesture.
 class RevealedField extends HookConsumerWidget {
-  RevealedField({
-    required ConfigDirtyField field,
-    required this.child,
-    super.key,
-  }) : fields = {field};
+  const RevealedField({required this.field, required this.child, super.key});
 
-  /// For a control that edits several fields at once, such as a swipe mode.
-  const RevealedField.any({
-    required this.fields,
-    required this.child,
-    super.key,
-  });
-
-  final Set<ConfigDirtyField> fields;
+  final Field<Object?, Object?> field;
   final Widget child;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scope = EditLocationScope.maybeOf(context);
-    final action = scope?.action;
-    final group = scope?.group;
-    final gesture = scope?.gesture ?? action?.gesture;
-    final changed = action != null
-        ? ref.watch(revealedActionFieldsProvider(action))
-        : group != null
-        ? ref.watch(revealedGroupFieldsProvider(group))
-        : gesture == null
-        ? const <ConfigDirtyField>{}
-        : ref.watch(revealedGestureFieldsProvider(gesture));
-    final ticket = ref.watch(
-      editRevealProvider.select((reveal) => reveal?.ticket),
+    final id =
+        scope?.action?.editId ?? scope?.group?.editId ?? scope?.gesture?.editId;
+    final trigger = ref.watch(
+      editRevealProvider.select(
+        (reveal) => reveal != null && id != null && reveal.changed(id, [field])
+            ? reveal.ticket
+            : null,
+      ),
     );
-    final trigger = changed.any(fields.contains) ? ticket : null;
 
     final anchor = useMemoized(GlobalKey.new);
     useEffect(() {

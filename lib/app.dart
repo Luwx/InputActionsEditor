@@ -1,4 +1,5 @@
 import 'package:background_blur_linux/background_blur_linux.dart';
+import 'package:edit_tree/edit_tree.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,8 +9,6 @@ import 'package:input_actions_editor/app_state/app/local_settings_provider.dart'
 import 'package:input_actions_editor/app_state/navigation/app_destination.dart';
 import 'package:input_actions_editor/app_state/navigation/app_routes.dart';
 import 'package:input_actions_editor/app_state/navigation/nav_controller.dart';
-import 'package:input_actions_editor/domain/diff/dirty_semantics.dart';
-import 'package:input_actions_editor/projections/dirty_providers.dart';
 import 'package:input_actions_editor/services/local_settings_service.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
 import 'package:input_actions_editor/ui/common/animated_scrollbar.dart';
@@ -264,7 +263,7 @@ Future<void> _handleMouseBack(BuildContext context, WidgetRef ref) async {
       (!nav.canBack || nav.history[nav.cursor - 1] is! SettingsDestination);
   if (leavingSettings) {
     final controller = ref.read(configControllerProvider.notifier);
-    if (ref.read(settingsDirtyStateProvider).isDirty) {
+    if (ref.read(configSessionProvider).settingsDirty.isDirty) {
       final action = await showUnsavedChangesDialog(context);
       if (action == null) return;
       if (action == UnsavedChangesAction.apply) {

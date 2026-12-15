@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/state/edit_location_scope.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/state/gesture_editor_notifier.dart';
@@ -20,13 +20,8 @@ class SwipeSection extends ConsumerWidget {
       }),
     );
     if (mode == null) return const SizedBox.shrink();
-    return RevealedField.any(
-      fields: const {
-        ConfigDirtyField.mouseGestureSwipeModeDirection,
-        ConfigDirtyField.mouseGestureSwipeModeAngleMinAngle,
-        ConfigDirtyField.mouseGestureSwipeModeAngleMaxAngle,
-        ConfigDirtyField.mouseGestureSwipeModeAngleBidirectional,
-      },
+    return RevealedField(
+      field: gestureSwipeModeField,
       child: SwipeModeSelector(
         mode: mode,
         onModeChanged: (m) => ref

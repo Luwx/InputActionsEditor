@@ -4,12 +4,9 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:input_actions_editor/app_state/app_router.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema_extra.dart';
-import 'package:input_actions_editor/domain/edit/schema/lens.dart';
-import 'package:input_actions_editor/model/config.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
+import 'package:input_actions_editor/model/device_rule.dart';
 import 'package:input_actions_editor/model/enums.dart';
-import 'package:input_actions_editor/projections/dirty_providers.dart';
-import 'package:input_actions_editor/projections/dirty_saved_providers.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
 import 'package:input_actions_editor/ui/common/layout/sliver_header_support.dart';
 import 'package:input_actions_editor/ui/common/unsaved_changes_dialog.dart';
@@ -28,16 +25,11 @@ class DeviceConfigEditor extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final config = ref.watch(draftConfigProvider);
     final colors = context.theme.colors;
     final typography = context.theme.typography;
 
     final deviceType = _sectionToDeviceType(section);
     final deviceLabel = _sectionLabel(section, l10n);
-
-    final speedSettings = deviceType != null
-        ? config.speedForDevice(deviceType)
-        : null;
 
     final hasSpeed =
         deviceType == DeviceType.mouse ||
@@ -83,10 +75,7 @@ class DeviceConfigEditor extends ConsumerWidget {
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
                 sliver: SliverToBoxAdapter(
-                  child: SpeedSettingsEditor(
-                    device: deviceType!,
-                    settings: speedSettings,
-                  ),
+                  child: SpeedSettingsEditor(device: deviceType!),
                 ),
               ),
             const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
@@ -135,24 +124,18 @@ class _DevicePropertiesSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final device = _sectionToDeviceType(section)!;
-    final savedProperties = ref.watch(savedDevicePropertiesProvider(device));
-    final sectionState = ref.watch(
-      rootConfigDirtyStateProvider(switch (device) {
-        DeviceType.mouse => RootConfigDirtyField.mouseDeviceProperties,
-        DeviceType.keyboard => RootConfigDirtyField.keyboardDeviceProperties,
-        DeviceType.touchpad => RootConfigDirtyField.touchpadDeviceProperties,
-        DeviceType.touchscreen =>
-          RootConfigDirtyField.touchscreenDeviceProperties,
-        _ => RootConfigDirtyField.mouseDeviceProperties,
-      }),
+    final savedProperties = ref.watchSession(
+      (s) => defaultDeviceRule(s.saved, device)?.properties,
+    );
+    final sectionState = ref.watchSession(
+      (s) => s.settingsFieldDirty(devicePropertiesSection(device)),
     );
     final propertiesField = ref.settingsField(
-      defaultDevicePropertiesLens(device),
+      defaultDevicePropertiesField(device),
     );
 
-    EditableField<T> field<T>(
-      Lens<Config, T> Function(DeviceType device) lens,
-    ) => ref.settingsField(lens(device));
+    EditableField<T> field<T>(Field<DeviceRuleProperties, T> property) =>
+        ref.settingsField(defaultDeviceProperty(device, property));
 
     Widget dirtyTitle<T>(EditableField<T> field, String label) {
       return UnsavedLabel(
@@ -165,9 +148,9 @@ class _DevicePropertiesSection extends ConsumerWidget {
     FTileMixin boolTile({
       required String title,
       required String subtitle,
-      required Lens<Config, bool?> Function(DeviceType device) lens,
+      required Field<DeviceRuleProperties, bool?> property,
     }) {
-      final editable = field(lens);
+      final editable = field(property);
       return FTile(
         title: dirtyTitle(editable, title),
         subtitle: Text(subtitle),
@@ -183,11 +166,11 @@ class _DevicePropertiesSection extends ConsumerWidget {
     FTileMixin numberTile({
       required String title,
       required String subtitle,
-      required Lens<Config, double?> Function(DeviceType device) lens,
+      required Field<DeviceRuleProperties, double?> property,
       double? min,
       double? max,
     }) {
-      final editable = field(lens);
+      final editable = field(property);
       return FTile(
         title: dirtyTitle(editable, title),
         subtitle: Text(subtitle),
@@ -203,9 +186,9 @@ class _DevicePropertiesSection extends ConsumerWidget {
     FTileMixin intTile({
       required String title,
       required String subtitle,
-      required Lens<Config, int?> Function(DeviceType device) lens,
+      required Field<DeviceRuleProperties, int?> property,
     }) {
-      final editable = field(lens);
+      final editable = field(property);
       return FTile(
         title: dirtyTitle(editable, title),
         subtitle: Text(subtitle),
@@ -249,94 +232,94 @@ class _DevicePropertiesSection extends ConsumerWidget {
             boolTile(
               title: l10n.devicePropertiesIgnoreLabel,
               subtitle: l10n.devicePropertiesIgnoreSubtitle,
-              lens: defaultDeviceIgnoreLens,
+              property: ignoreProperty,
             ),
             boolTile(
               title: l10n.devicePropertiesGrabLabel,
               subtitle: l10n.devicePropertiesGrabSubtitle,
-              lens: defaultDeviceGrabLens,
+              property: grabProperty,
             ),
             if (section == DeviceSettingsSection.mouse) ...[
               intTile(
                 title: l10n.devicePropertiesMotionTimeoutLabel,
                 subtitle: l10n.devicePropertiesMotionTimeoutSubtitle,
-                lens: defaultDeviceMotionTimeoutLens,
+                property: motionTimeoutProperty,
               ),
               numberTile(
                 title: l10n.devicePropertiesMotionThresholdLabel,
                 subtitle: l10n.devicePropertiesMotionThresholdSubtitle,
-                lens: defaultDeviceMotionThresholdLens,
+                property: motionThresholdProperty,
               ),
               intTile(
                 title: l10n.devicePropertiesPressTimeoutLabel,
                 subtitle: l10n.devicePropertiesPressTimeoutSubtitle,
-                lens: defaultDevicePressTimeoutLens,
+                property: pressTimeoutProperty,
               ),
               numberTile(
                 title: l10n.devicePropertiesSwipeAngleToleranceLabel,
                 subtitle: l10n.devicePropertiesSwipeAngleToleranceSubtitle,
-                lens: defaultDeviceSwipeAngleToleranceLens,
+                property: swipeAngleToleranceProperty,
                 min: 0,
                 max: 45,
               ),
               boolTile(
                 title: l10n.devicePropertiesUnblockButtonsOnTimeoutLabel,
                 subtitle: l10n.devicePropertiesUnblockButtonsOnTimeoutSubtitle,
-                lens: defaultDeviceUnblockButtonsOnTimeoutLens,
+                property: unblockButtonsOnTimeoutProperty,
               ),
             ],
             if (section == DeviceSettingsSection.touchpad) ...[
               boolTile(
                 title: l10n.devicePropertiesButtonpadLabel,
                 subtitle: l10n.devicePropertiesButtonpadSubtitle,
-                lens: defaultDeviceButtonpadLens,
+                property: buttonpadProperty,
               ),
               intTile(
                 title: l10n.devicePropertiesClickTimeoutLabel,
                 subtitle: l10n.devicePropertiesClickTimeoutSubtitle,
-                lens: defaultDeviceClickTimeoutLens,
+                property: clickTimeoutProperty,
               ),
               boolTile(
                 title: l10n.devicePropertiesHandleEvdevEventsLabel,
                 subtitle: l10n.devicePropertiesHandleEvdevEventsSubtitle,
-                lens: defaultDeviceHandleEvdevEventsLens,
+                property: handleEvdevEventsProperty,
               ),
               numberTile(
                 title: l10n.devicePropertiesMotionThreshold1FingerLabel,
                 subtitle: l10n.devicePropertiesMotionThreshold1FingerSubtitle,
-                lens: defaultDeviceMotionThresholdLens,
+                property: motionThresholdProperty,
               ),
               numberTile(
                 title: l10n.devicePropertiesMotionThreshold2FingerLabel,
                 subtitle: l10n.devicePropertiesMotionThreshold2FingerSubtitle,
-                lens: defaultDeviceMotionThreshold2Lens,
+                property: motionThreshold2Property,
               ),
               numberTile(
                 title: l10n.devicePropertiesMotionThreshold3FingerLabel,
                 subtitle: l10n.devicePropertiesMotionThreshold3FingerSubtitle,
-                lens: defaultDeviceMotionThreshold3Lens,
+                property: motionThreshold3Property,
               ),
               numberTile(
                 title: l10n.devicePropertiesSwipeAngleToleranceLabel,
                 subtitle: l10n.devicePropertiesSwipeAngleToleranceSubtitle,
-                lens: defaultDeviceSwipeAngleToleranceLens,
+                property: swipeAngleToleranceProperty,
                 min: 0,
                 max: 45,
               ),
               intTile(
                 title: l10n.devicePropertiesPressureFingerLabel,
                 subtitle: l10n.devicePropertiesPressureFingerSubtitle,
-                lens: defaultDevicePressureRangesFingerLens,
+                property: pressureRangesFingerProperty,
               ),
               intTile(
                 title: l10n.devicePropertiesPressureThumbLabel,
                 subtitle: l10n.devicePropertiesPressureThumbSubtitle,
-                lens: defaultDevicePressureRangesThumbLens,
+                property: pressureRangesThumbProperty,
               ),
               intTile(
                 title: l10n.devicePropertiesPressurePalmLabel,
                 subtitle: l10n.devicePropertiesPressurePalmSubtitle,
-                lens: defaultDevicePressureRangesPalmLens,
+                property: pressureRangesPalmProperty,
               ),
             ],
             if (section == DeviceSettingsSection.touchscreen) ...[
@@ -344,12 +327,12 @@ class _DevicePropertiesSection extends ConsumerWidget {
                 title: l10n.devicePropertiesMotionThresholdLabel,
                 subtitle:
                     l10n.devicePropertiesMotionThresholdTouchscreenSubtitle,
-                lens: defaultDeviceMotionThresholdLens,
+                property: motionThresholdProperty,
               ),
               numberTile(
                 title: l10n.devicePropertiesSwipeAngleToleranceLabel,
                 subtitle: l10n.devicePropertiesSwipeAngleToleranceSubtitle,
-                lens: defaultDeviceSwipeAngleToleranceLens,
+                property: swipeAngleToleranceProperty,
                 min: 0,
                 max: 45,
               ),

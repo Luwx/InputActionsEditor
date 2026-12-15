@@ -6,7 +6,7 @@ import 'package:input_actions_editor/model/action.dart';
 import 'package:input_actions_editor/model/condition.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/model/finger_range.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/keyboard_gesture.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/pointer_gesture.dart';
@@ -1215,9 +1215,9 @@ mouse:
       enabled: false
   gestures: []
 ''');
-      expect(c.mouseNodes.length, 2);
-      final g1 = c.mouseNodes[0] as GestureGroupNode;
-      final g2 = c.mouseNodes[1] as GestureGroupNode;
+      expect(c.mouseEntries.length, 2);
+      final g1 = c.mouseEntries[0] as GestureGroup;
+      final g2 = c.mouseEntries[1] as GestureGroup;
       expect(g1.name, 'Group One');
       expect(g1.enabled, isTrue);
       expect(g1.children, isEmpty);
@@ -1247,15 +1247,21 @@ mouse:
         name: member b
       group: g1
 ''');
-      expect(c.mouseNodes.length, 3);
-      expect((c.mouseNodes[0] as GestureLeaf).gesture.common.name, 'before');
-      final group = c.mouseNodes[1] as GestureGroupNode;
+      expect(c.mouseEntries.length, 3);
+      expect(
+        (c.mouseEntries[0] as SingleGesture).gesture.common.name,
+        'before',
+      );
+      final group = c.mouseEntries[1] as GestureGroup;
       expect(group.name, 'Group One');
       expect(
         [for (final g in group.gestures) g.common.name],
         ['member a', 'member b'],
       );
-      expect((c.mouseNodes[2] as GestureLeaf).gesture.common.name, 'between');
+      expect(
+        (c.mouseEntries[2] as SingleGesture).gesture.common.name,
+        'between',
+      );
     });
 
     test('groups without id or name are skipped', () {
@@ -1266,7 +1272,7 @@ mouse:
     - name: only name
   gestures: []
 ''');
-      expect(c.mouseNodes, isEmpty);
+      expect(c.mouseEntries, isEmpty);
     });
 
     test('refs to undefined groups are dropped', () {
@@ -1276,7 +1282,7 @@ mouse:
     - type: press
       group: nope
 ''');
-      expect(c.mouseNodes.single, isA<GestureLeaf>());
+      expect(c.mouseEntries.single, isA<SingleGesture>());
     });
   });
 
@@ -1295,7 +1301,7 @@ mouse:
 ''');
       expect(c.mouseGestures.length, 2);
 
-      final group = c.mouseNodes.single as GestureGroupNode;
+      final group = c.mouseEntries.single as GestureGroup;
       expect(
         group.conditions,
         const VariableCondition(
@@ -1333,10 +1339,10 @@ mouse:
                     name: Deep
 ''');
       expect(c.mouseGestures.single.common.name, 'Deep');
-      final outer = c.mouseNodes.single as GestureGroupNode;
-      final middle = outer.children.single as GestureGroupNode;
-      final inner = middle.children.single as GestureGroupNode;
-      expect(inner.children.single, isA<GestureLeaf>());
+      final outer = c.mouseEntries.single as GestureGroup;
+      final middle = outer.children.single as GestureGroup;
+      final inner = middle.children.single as GestureGroup;
+      expect(inner.children.single, isA<SingleGesture>());
     });
 
     test('group keys decode onto typed fields, the rest into extra', () {
@@ -1350,7 +1356,7 @@ mouse:
       gestures:
         - type: wheel
 ''');
-      final group = c.mouseNodes.single as GestureGroupNode;
+      final group = c.mouseEntries.single as GestureGroup;
       expect(group.mouseButtons, [MouseButtonValue.right]);
       expect(group.speed, TriggerSpeed.fast);
       expect(group.extra, {'direction': 'up'});
@@ -1370,7 +1376,7 @@ mouse:
       gestures:
         - type: press
 ''');
-      final group = c.mouseNodes.single as GestureGroupNode;
+      final group = c.mouseEntries.single as GestureGroup;
       expect(group.id, 'shared');
       expect(group.threshold, '5');
       expect(group.resumeTimeout, 250);
@@ -1395,7 +1401,7 @@ touchpad:
         - actions:
             - command: sub action b
 ''');
-      final group = c.touchpadNodes.single as GestureGroupNode;
+      final group = c.touchpadEntries.single as GestureGroup;
       expect(group.extra, {'direction': 'any'});
       expect(group.fingers, const FingerRange(min: 3, max: 3));
 
@@ -1572,7 +1578,7 @@ autoreload: true
     });
 
     test('parses groups, device rules, speeds and global settings', () {
-      expect(config.mouseNodes.whereType<GestureGroupNode>().length, 2);
+      expect(config.mouseEntries.whereType<GestureGroup>().length, 2);
       expect(config.deviceRules.length, 4);
       expect(config.mouseSpeed, isNotNull);
       expect(config.touchpadSpeed, isNotNull);

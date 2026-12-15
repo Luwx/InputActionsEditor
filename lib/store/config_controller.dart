@@ -1,83 +1,51 @@
+import 'package:edit_tree/edit_tree.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:input_actions_editor/app_state/app/local_settings_provider.dart';
 import 'package:input_actions_editor/data/config_repository.dart';
 import 'package:input_actions_editor/domain/config_issues.dart';
 import 'package:input_actions_editor/domain/diff/config_slices.dart';
-import 'package:input_actions_editor/domain/diff/dirty_semantics.dart';
-import 'package:input_actions_editor/domain/edit/config_edit.dart';
-import 'package:input_actions_editor/domain/edit/edit_ids.dart';
+import 'package:input_actions_editor/domain/edit/config_tree.dart';
 import 'package:input_actions_editor/domain/edit/edit_reveal.dart';
 import 'package:input_actions_editor/domain/edit/edit_scope.dart';
-import 'package:input_actions_editor/domain/edit/schema/lens.dart';
-import 'package:input_actions_editor/domain/inheritance/group_inheritance.dart';
+import 'package:input_actions_editor/domain/edit/edit_session.dart';
 import 'package:input_actions_editor/model/config.dart';
-import 'package:input_actions_editor/store/edit_history.dart';
 import 'package:input_actions_editor/store/edit_reveal_provider.dart';
 
-export 'package:input_actions_editor/domain/edit/edit_ids.dart'
-    show assignEditIds, preserveEditIds;
-
-/// The full editing session: the live [draft] plus the [saved] disk baseline.
-@immutable
-class EditSession {
-  const EditSession({required this.draft, this.saved});
-
-  /// The live, editable document.
-  final Config draft;
-
-  /// The last persisted baseline, or null before one exists (e.g. fresh file).
-  final Config? saved;
-
-  EditSession withDraft(Config draft) =>
-      EditSession(draft: draft, saved: saved);
-
-  /// Dirty means draft != saved snapshot.
-  /// If undo goes back to saved, dirty clears by itself.
-  /// editId not in equality, so id changes dont mark dirty.
-  bool get isDirty => saved == null || draft != saved;
-
-  /// Whether the draft can be discarded back to a saved baseline.
-  bool get canDiscard => saved != null && draft != saved;
-
-  /// Dirty only for settings part (not gesture part).
-  DirtyMarkState get settingsDirty => settingsDirtyState(draft, saved);
-
-  /// Dirty only for gesture part. Mirror of [settingsDirty].
-  DirtyMarkState get gesturesDirty => gesturesDirtyState(draft, saved);
-
-  @override
-  bool operator ==(Object other) =>
-      other is EditSession && other.draft == draft && other.saved == saved;
-
-  @override
-  int get hashCode => Object.hash(draft, saved);
-}
+export 'package:input_actions_editor/domain/edit/edit_session.dart';
 
 /// Handle edits + save/load.
 /// Keep undo/redo per [EditScope], so Ctrl+Z stay local to an editor.
 /// A scopeless undo takes the newest step of any scope.
 class ConfigController extends AsyncNotifier<EditSession> {
   String _originalText = '';
-  EditHistory? _editHistory;
 
-  EditHistory get _history =>
-      _editHistory ??= EditHistory(coalesceWindow: coalesceWindow);
-
-  /// Time window to merge same [CoalescingEdit] key into one undo step.
-  /// Tests can override this.
+  /// Time window to merge steps sharing a coalesce key into one undo step.
   @visibleForTesting
-  Duration coalesceWindow = const Duration(milliseconds: 500);
+  Duration get coalesceWindow => _coalesceWindow;
+
+  @visibleForTesting
+  set coalesceWindow(Duration window) {
+    _coalesceWindow = window;
+    _tree?.history.coalesceWindow = window;
+  }
+
+  Duration _coalesceWindow = const Duration(milliseconds: 500);
 
   /// Turn off merge if test need one-by-one undo.
   @visibleForTesting
   bool coalesceEnabled = true;
 
   @visibleForTesting
-  DateTime Function() clock = DateTime.now;
+  DateTime Function() get clock => _clock;
 
-  Config? get _draft => state.value?.draft;
-  Config? get _saved => state.value?.saved;
+  @visibleForTesting
+  set clock(DateTime Function() clock) {
+    _clock = clock;
+    _tree?.history.clock = clock;
+  }
+
+  DateTime Function() _clock = DateTime.now;
 
   ConfigRepository get _repository => ref.read(configRepositoryProvider);
 
@@ -85,11 +53,7 @@ class ConfigController extends AsyncNotifier<EditSession> {
   Future<EditSession> build() async {
     try {
       final (config, text) = await _repository.load();
-      final normalized = assignEditIds(config);
-      _originalText = text;
-      ref.read(configLoadErrorProvider.notifier).clear();
-      ref.read(configIssuesProvider.notifier).report(normalized, text);
-      return EditSession(draft: normalized, saved: normalized);
+      return _opened(config, text);
     } on Object catch (error) {
       // A corrupt/unreadable config must not brick the app: start empty so the
       // user can still create or open another config. The original file is left
@@ -97,13 +61,32 @@ class ConfigController extends AsyncNotifier<EditSession> {
       _originalText = '';
       ref.read(configLoadErrorProvider.notifier).report(error);
       ref.read(configIssuesProvider.notifier).clear();
-      return const EditSession(draft: Config(), saved: Config());
+      return startSession(draft: const Config(), saved: const Config());
     }
+  }
+
+  ConfigTree? _tree;
+
+  @protected
+  EditSession startSession({
+    required Config draft,
+    Config? saved,
+    bool normalize = false,
+  }) {
+    final tree = ConfigTree(draft, saved: saved);
+    if (normalize) tree.silently(tree.normalize);
+    _tree?.onChange = null;
+    _tree = tree;
+    tree
+      ..history.coalesceWindow = _coalesceWindow
+      ..history.clock = _clock
+      ..onChange = () => state = AsyncData(EditSession(tree.root));
+    return EditSession(tree.root);
   }
 
   Object? _editSource;
 
-  /// Tags edits added inside [run] as coming from the editor [source], so only
+  /// Tags edits made inside [run] as coming from the editor [source], so only
   /// that editor's own burst folds into one undo step. Innermost tag wins.
   void tagEdits(Object source, VoidCallback run) {
     if (_editSource != null) {
@@ -118,112 +101,97 @@ class ConfigController extends AsyncNotifier<EditSession> {
     }
   }
 
-  /// Apply [edit] to draft, then push undo in [scope].
-  /// Same coalesce key in [coalesceWindow] merge to one undo step.
-  void add(ConfigEdit edit, {EditScope? scope}) {
-    final before = _draft;
-    if (before == null) return;
-    final applied = edit.apply(before);
-    if (applied == before) return;
-    final adopted = withGroupValues(applied);
-    // Group values also cleared gestures the edit never touched.
-    final cleared = !identical(adopted, applied);
-    _setDraft(adopted);
-    final coalesceKey = coalesceEnabled && !cleared
-        ? _coalesceKey(edit, before, _editSource)
-        : null;
-    _history.push(
-      edit,
-      cleared
-          ? RestoreGestures(before, label: edit.label)
-          : edit.inverse(before),
-      scope: scope,
-      coalesceKey: coalesceKey,
-      at: clock(),
-    );
+  /// Runs [body] against the document as one undo step. Steps of the same
+  /// [slot] from the same tagged source fold together within
+  /// [coalesceWindow].
+  void edit(void Function(ConfigTree tree) body, {Object? slot}) {
+    final tree = _tree;
+    if (tree == null) return;
+    final source = _editSource;
+    final key = !coalesceEnabled
+        ? null
+        : source == null
+        ? slot
+        : (slot, source);
+    tree.edit(() => body(tree), coalesce: key);
   }
 
-  static Object? _coalesceKey(ConfigEdit edit, Config before, Object? source) {
-    final slot = edit is CoalescingEdit ? edit.coalesceKeyFor(before) : null;
-    if (source == null) return slot;
-    return (slot, source);
+  void setField<V, T>(
+    TrackedValue<V>? Function(ConfigTree tree) target,
+    Field<V, T> field,
+    T value,
+  ) => edit((tree) {
+    final cell = target(tree);
+    if (cell == null || !field.canRead(cell.value)) return;
+    cell.value = field.write(cell.value, value);
+  });
+
+  void setSetting<T>(Field<Config, T> field, T value) =>
+      setField((tree) => tree.root.settings, field, value);
+
+  /// Put [field]'s saved value back, as an undoable edit.
+  void revertField<V, T>(
+    TrackedValue<V>? Function(ConfigTree tree) target,
+    Field<V, T> field,
+  ) => edit((tree) {
+    final cell = target(tree);
+    if (cell == null ||
+        !cell.hasSaved ||
+        !field.canRead(cell.saved) ||
+        !field.canRead(cell.value)) {
+      return;
+    }
+    cell.value = field.restore(cell.value, cell.saved);
+  });
+
+  void undo({EditScope? scope}) => _step(undo: true, scope: scope);
+
+  void redo({EditScope? scope}) => _step(undo: false, scope: scope);
+
+  void _step({required bool undo, EditScope? scope}) {
+    final tree = _tree;
+    if (tree == null) return;
+    final entry = undo ? tree.undo(scope: scope) : tree.redo(scope: scope);
+    if (entry == null) return;
+    ref.read(editRevealProvider.notifier).show(revealOf(entry, undone: undo));
   }
 
-  void undo({EditScope? scope}) {
-    final before = _draft;
-    if (before == null) return;
-    final edit = _history.popUndo(scope: scope);
-    if (edit == null) return;
-    _applyAndReveal(before, edit.apply(before));
-  }
+  bool canUndo({EditScope? scope}) =>
+      _tree?.history.canUndo(scope: scope) ?? false;
 
-  void redo({EditScope? scope}) {
-    final before = _draft;
-    if (before == null) return;
-    final edit = _history.popRedo(scope: scope);
-    if (edit == null) return;
-    _applyAndReveal(before, edit.apply(before));
-  }
-
-  void _applyAndReveal(Config before, Config after) {
-    _applyConfig(after);
-    final reveal = findEditReveal(before, _draft ?? after);
-    ref.read(editRevealProvider.notifier).show(reveal);
-  }
-
-  bool canUndo({EditScope? scope}) => _history.canUndo(scope: scope);
-
-  bool canRedo({EditScope? scope}) => _history.canRedo(scope: scope);
-
-  /// Put saved value from [lens] back, as undoable edit.
-  void revert<T>(Lens<Config, T> lens, {EditScope? scope}) {
-    final saved = _saved;
-    if (saved == null) return;
-    add(SetLens<T>(lens, lens.get(saved)), scope: scope);
-  }
-
-  /// Replace the draft, keeping the saved baseline untouched.
-  void _applyConfig(Config config) => _setDraft(withGroupValues(config));
-
-  void _setDraft(Config config) {
-    final session = state.value;
-    if (session == null) return;
-    state = AsyncData(session.withDraft(assignEditIds(config)));
-  }
+  bool canRedo({EditScope? scope}) =>
+      _tree?.history.canRedo(scope: scope) ?? false;
 
   void discardChanges() {
-    final session = state.value;
-    if (session == null) return;
-    final saved = session.saved;
-    if (saved == null || !session.isDirty) return;
-    _editHistory = null;
-    state = AsyncData(session.withDraft(saved));
+    final tree = _tree;
+    if (tree == null || !tree.root.hasSaved || !tree.root.dirty.isDirty) return;
+    tree
+      ..history.clear()
+      ..silently(tree.root.discard);
   }
 
   /// Reset only settings slice to saved baseline.
   /// Keep gesture edits. Not undoable, same as [discardChanges].
   void discardSettings() {
-    final session = state.value;
-    if (session == null) return;
-    final saved = session.saved;
-    if (saved == null || !session.settingsDirty.isDirty) return;
-    _editHistory?.forget(const SettingsScope());
-    state = AsyncData(
-      session.withDraft(withGestureSliceFrom(saved, session.draft)),
-    );
+    final tree = _tree;
+    if (tree == null || !tree.root.settings.dirty.canRevert) return;
+    tree
+      ..history.forget(const SettingsScope())
+      ..silently(tree.root.settings.discard);
   }
 
   /// Reset only gesture slice to saved baseline.
   /// Keep settings edits. Not undoable, same as [discardChanges].
   void discardGestures() {
-    final session = state.value;
-    if (session == null) return;
-    final saved = session.saved;
-    if (saved == null || !session.gesturesDirty.isDirty) return;
-    _editHistory?.forget(const GesturesScope());
-    state = AsyncData(
-      session.withDraft(withGestureSliceFrom(session.draft, saved)),
-    );
+    final tree = _tree;
+    if (tree == null || !tree.root.gesturesDirty.canRevert) return;
+    tree
+      ..history.forget(const GesturesScope())
+      ..silently(() {
+        for (final list in tree.root.trees) {
+          list.discard();
+        }
+      });
   }
 
   /// Whether the document now on disk matches the draft. False means the write
@@ -231,28 +199,16 @@ class ConfigController extends AsyncNotifier<EditSession> {
   Future<bool> save() async {
     final session = state.value;
     if (session == null || !session.isDirty) return true;
-    final config = session.draft;
-    // The draft stays visible while writing — no AsyncLoading round-trip, so
-    // [state] always holds a value once the initial load has resolved.
-    try {
-      await _write(config);
-      state = AsyncData(EditSession(draft: config, saved: config));
-      ref.read(configSaveErrorProvider.notifier).clear();
-      return true;
-    } on Object catch (error) {
-      // Keep the draft as-is; nothing was persisted.
-      ref.read(configSaveErrorProvider.notifier).report(error);
-      return false;
-    }
+    return _saveSlice(session.draft);
   }
 
   Future<void> openInTextEditor() async {
     final session = state.value ?? await future;
     if (!await _repository.exists()) {
-      await _write(session.draft);
-      state = AsyncData(
-        EditSession(draft: session.draft, saved: session.draft),
-      );
+      final draft = session.draft;
+      await _write(draft);
+      final tree = _tree;
+      tree?.silently(() => tree.root.takeBaseline(draft));
     }
     await _repository.openInTextEditor();
   }
@@ -266,8 +222,10 @@ class ConfigController extends AsyncNotifier<EditSession> {
     final saved = session.saved;
     // No saved baseline yet (ex: just picked file), so do full save.
     if (saved == null) return save();
-    // Draft settings + saved gesture slice.
-    return _saveSlice(withGestureSliceFrom(session.draft, saved));
+    return _saveSlice(
+      withGestureSliceFrom(session.draft, saved),
+      gestures: false,
+    );
   }
 
   /// Save only gesture slice.
@@ -278,19 +236,29 @@ class ConfigController extends AsyncNotifier<EditSession> {
     if (session == null || !session.gesturesDirty.isDirty) return true;
     final saved = session.saved;
     if (saved == null) return save();
-    // Draft gesture slice + saved settings.
-    return _saveSlice(withGestureSliceFrom(saved, session.draft));
+    return _saveSlice(
+      withGestureSliceFrom(saved, session.draft),
+      settings: false,
+    );
   }
 
-  /// Write partial [toWrite] to disk, update saved baseline.
-  /// Keep current draft in [state] (other unsaved slice stays there).
-  Future<bool> _saveSlice(Config toWrite) async {
-    final session = state.value;
-    if (session == null) return false;
+  /// Writes [toWrite] and takes it as the baseline of the slices it carries.
+  Future<bool> _saveSlice(
+    Config toWrite, {
+    bool settings = true,
+    bool gestures = true,
+  }) async {
+    final tree = _tree;
+    if (tree == null) return false;
     try {
       await _write(toWrite);
-      // Keep the live draft; only the saved baseline advances.
-      state = AsyncData(EditSession(draft: session.draft, saved: toWrite));
+      tree.silently(
+        () => tree.root.takeBaseline(
+          toWrite,
+          own: settings,
+          children: gestures,
+        ),
+      );
       ref.read(configSaveErrorProvider.notifier).clear();
       return true;
     } on Object catch (error) {
@@ -309,17 +277,20 @@ class ConfigController extends AsyncNotifier<EditSession> {
     );
   }
 
-  Future<void> reload() async {
+  Future<void> reload() => _reopen(_repository.load);
+
+  /// [config], read from [text], as both the draft and the baseline.
+  EditSession _opened(Config config, String text) {
+    _originalText = text;
+    ref.read(configLoadErrorProvider.notifier).clear();
+    ref.read(configIssuesProvider.notifier).report(config, text);
+    return startSession(draft: config, saved: config);
+  }
+
+  Future<void> _reopen(Future<(Config, String)> Function() load) async {
     try {
-      final (config, text) = await _repository.load();
-      final normalized = assignEditIds(config);
-      _originalText = text;
-      // The reload hands out fresh editIds, so the stacked inverses no longer
-      // address anything in the draft.
-      _editHistory = null;
-      ref.read(configLoadErrorProvider.notifier).clear();
-      ref.read(configIssuesProvider.notifier).report(normalized, text);
-      state = AsyncData(EditSession(draft: normalized, saved: normalized));
+      final (config, text) = await load();
+      state = AsyncData(_opened(config, text));
     } on Object catch (error) {
       // Keep the current config; surface the failure.
       ref.read(configLoadErrorProvider.notifier).report(error);
@@ -330,33 +301,38 @@ class ConfigController extends AsyncNotifier<EditSession> {
   void newConfig() {
     const empty = Config();
     _originalText = '';
-    _editHistory = null;
     ref.read(configIssuesProvider.notifier).clear();
-    state = const AsyncData(EditSession(draft: empty, saved: empty));
+    state = AsyncData(startSession(draft: empty, saved: empty));
   }
 
   /// Replace current config with one parsed from [text].
   void loadFromText(String text) {
-    final config = assignEditIds(_repository.decodeFromText(text));
+    final config = _repository.decodeFromText(text);
     _originalText = text;
-    _editHistory = null;
     ref.read(configIssuesProvider.notifier).report(config, text);
-    state = AsyncData(EditSession(draft: config, saved: config));
+    state = AsyncData(startSession(draft: config, saved: config));
   }
 
   /// Merge a config parsed from [text] into the current draft (non-undoable).
   void mergeFromText(String text) {
-    final current = _draft;
-    if (current == null) return;
+    final session = state.value;
+    if (session == null) return;
+    final current = session.draft;
     final incoming = _repository.decodeFromText(text);
     final merged = current.copyWith(
-      mouseNodes: [...current.mouseNodes, ...incoming.mouseNodes],
-      keyboardNodes: [...current.keyboardNodes, ...incoming.keyboardNodes],
-      pointerNodes: [...current.pointerNodes, ...incoming.pointerNodes],
-      touchpadNodes: [...current.touchpadNodes, ...incoming.touchpadNodes],
-      touchscreenNodes: [
-        ...current.touchscreenNodes,
-        ...incoming.touchscreenNodes,
+      mouseEntries: [...current.mouseEntries, ...incoming.mouseEntries],
+      keyboardEntries: [
+        ...current.keyboardEntries,
+        ...incoming.keyboardEntries,
+      ],
+      pointerEntries: [...current.pointerEntries, ...incoming.pointerEntries],
+      touchpadEntries: [
+        ...current.touchpadEntries,
+        ...incoming.touchpadEntries,
+      ],
+      touchscreenEntries: [
+        ...current.touchscreenEntries,
+        ...incoming.touchscreenEntries,
       ],
       deviceRules: [...current.deviceRules, ...incoming.deviceRules],
       mouseSpeed: current.mouseSpeed ?? incoming.mouseSpeed,
@@ -364,13 +340,14 @@ class ConfigController extends AsyncNotifier<EditSession> {
       touchscreenSpeed: current.touchscreenSpeed ?? incoming.touchscreenSpeed,
     );
     ref.read(configIssuesProvider.notifier).report(merged, text);
-    _editHistory = null;
-    _applyConfig(merged);
+    state = AsyncData(
+      startSession(draft: merged, saved: session.saved, normalize: true),
+    );
   }
 
   /// Serialize the current draft to YAML text.
   String configToYamlText() {
-    final config = _draft ?? const Config();
+    final config = state.value?.draft ?? const Config();
     return _repository.encodeToText(config, _originalText);
   }
 
@@ -385,7 +362,7 @@ class ConfigController extends AsyncNotifier<EditSession> {
   }
 
   Future<bool> saveAs() async {
-    final config = _draft;
+    final config = state.value?.draft;
     if (config == null) return false;
     final path = await _repository.pickSavePath();
     if (path == null || path.isEmpty) return false;
@@ -403,20 +380,8 @@ class ConfigController extends AsyncNotifier<EditSession> {
     return false;
   }
 
-  Future<void> loadFromFile(String path) async {
-    try {
-      final (config, text) = await _repository.loadFromPath(path);
-      final normalized = assignEditIds(config);
-      _originalText = text;
-      _editHistory = null;
-      ref.read(configLoadErrorProvider.notifier).clear();
-      ref.read(configIssuesProvider.notifier).report(normalized, text);
-      state = AsyncData(EditSession(draft: normalized, saved: normalized));
-    } on Object catch (error) {
-      // Keep the current config; surface the failure.
-      ref.read(configLoadErrorProvider.notifier).report(error);
-    }
-  }
+  Future<void> loadFromFile(String path) =>
+      _reopen(() => _repository.loadFromPath(path));
 }
 
 final configControllerProvider =
@@ -499,3 +464,22 @@ final draftConfigProvider = Provider<Config>(
 /// stale, so a single-hop select has nothing to flush at mount time.
 T selectSession<T>(Ref ref, T Function(EditSession session) project) =>
     ref.watch(configControllerProvider.select((s) => project(s.requireValue)));
+
+/// [selectSession] for widgets.
+extension SessionWatch on WidgetRef {
+  T watchSession<T>(T Function(EditSession session) project) =>
+      watch(configControllerProvider.select((s) => project(s.requireValue)));
+}
+
+/// Null-tolerant, for chrome that renders while the config loads.
+final canDiscardChangesProvider = Provider<bool>(
+  (ref) => ref.watch(
+    configControllerProvider.select((s) => s.value?.canDiscard ?? false),
+  ),
+);
+
+final isDirtyProvider = Provider<bool>(
+  (ref) => ref.watch(
+    configControllerProvider.select((s) => s.value?.isDirty ?? false),
+  ),
+);

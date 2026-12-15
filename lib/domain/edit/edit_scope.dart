@@ -1,11 +1,33 @@
-import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:meta/meta.dart';
 
-part 'edit_scope.freezed.dart';
+/// Which undo stack an edit belongs to; settings and gestures undo apart.
+@immutable
+sealed class EditScope {
+  const EditScope();
 
-/// A null scope means the step belongs to no screen in particular.
-@freezed
-sealed class EditScope with _$EditScope {
   const factory EditScope.gestures() = GesturesScope;
 
   const factory EditScope.settings() = SettingsScope;
+}
+
+@immutable
+final class GesturesScope extends EditScope {
+  const GesturesScope();
+
+  @override
+  bool operator ==(Object other) => other is GesturesScope;
+
+  @override
+  int get hashCode => (GesturesScope).hashCode;
+}
+
+@immutable
+final class SettingsScope extends EditScope {
+  const SettingsScope();
+
+  @override
+  bool operator ==(Object other) => other is SettingsScope;
+
+  @override
+  int get hashCode => (SettingsScope).hashCode;
 }

@@ -1,9 +1,9 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:edit_tree/edit_tree.dart';
 import 'package:flutter/material.dart' show Colors, Curves, Material;
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
-import 'package:input_actions_editor/domain/diff/dirty_semantics.dart';
 import 'package:input_actions_editor/domain/inheritance/group_inheritance.dart';
 import 'package:input_actions_editor/model/condition.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/conditions/catalog/variable_catalog.dart';

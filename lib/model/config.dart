@@ -2,7 +2,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:input_actions_editor/model/device_rule.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/model/gesture.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/global_settings.dart';
 import 'package:input_actions_editor/model/keyboard_gesture.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
@@ -11,25 +11,21 @@ import 'package:input_actions_editor/model/speed_settings.dart';
 import 'package:input_actions_editor/model/stroke.dart';
 import 'package:input_actions_editor/model/touchpad_gesture.dart';
 import 'package:input_actions_editor/model/touchscreen_gesture.dart';
-import 'package:meta_generator/meta_generator.dart';
 
 part 'config.freezed.dart';
-part 'config.g.dart';
 
 /// The config document. Each device holds a tree of gestures and groups
-/// ([GestureNode]); membership is containment, groups carry no serialized
-/// identity. The flat `*Gestures` getters are read-only projections; all
-/// writes go through the node lists (structural edits) or the generated
-/// keyed lenses.
+/// ([GestureEntry]); membership is containment, groups carry no serialized
+/// identity. The flat `*Gestures` getters are read-only projections; edits go
+/// through `ConfigDoc`.
 @freezed
-@withMeta
 abstract class Config with _$Config {
   const factory Config({
-    @Default([]) List<GestureNode> mouseNodes,
-    @Default([]) List<GestureNode> keyboardNodes,
-    @Default([]) List<GestureNode> pointerNodes,
-    @Default([]) List<GestureNode> touchpadNodes,
-    @Default([]) List<GestureNode> touchscreenNodes,
+    @Default([]) List<GestureEntry> mouseEntries,
+    @Default([]) List<GestureEntry> keyboardEntries,
+    @Default([]) List<GestureEntry> pointerEntries,
+    @Default([]) List<GestureEntry> touchpadEntries,
+    @Default([]) List<GestureEntry> touchscreenEntries,
     @Default([]) List<DeviceRule> deviceRules,
     SpeedSettings? mouseSpeed,
     SpeedSettings? touchpadSpeed,
@@ -54,25 +50,25 @@ abstract class Config with _$Config {
   List<TouchscreenGesture> get touchscreenGestures =>
       gesturesForDevice(DeviceType.touchscreen).cast();
 
-  List<GestureNode> nodesForDevice(DeviceType device) => switch (device) {
-    DeviceType.mouse => mouseNodes,
-    DeviceType.keyboard => keyboardNodes,
-    DeviceType.pointer => pointerNodes,
-    DeviceType.touchpad => touchpadNodes,
-    DeviceType.touchscreen => touchscreenNodes,
+  List<GestureEntry> entriesForDevice(DeviceType device) => switch (device) {
+    DeviceType.mouse => mouseEntries,
+    DeviceType.keyboard => keyboardEntries,
+    DeviceType.pointer => pointerEntries,
+    DeviceType.touchpad => touchpadEntries,
+    DeviceType.touchscreen => touchscreenEntries,
   };
 
-  Config withNodesForDevice(DeviceType device, List<GestureNode> nodes) =>
+  Config withEntriesForDevice(DeviceType device, List<GestureEntry> nodes) =>
       switch (device) {
-        DeviceType.mouse => copyWith(mouseNodes: nodes),
-        DeviceType.keyboard => copyWith(keyboardNodes: nodes),
-        DeviceType.pointer => copyWith(pointerNodes: nodes),
-        DeviceType.touchpad => copyWith(touchpadNodes: nodes),
-        DeviceType.touchscreen => copyWith(touchscreenNodes: nodes),
+        DeviceType.mouse => copyWith(mouseEntries: nodes),
+        DeviceType.keyboard => copyWith(keyboardEntries: nodes),
+        DeviceType.pointer => copyWith(pointerEntries: nodes),
+        DeviceType.touchpad => copyWith(touchpadEntries: nodes),
+        DeviceType.touchscreen => copyWith(touchscreenEntries: nodes),
       };
 
   List<Gesture> gesturesForDevice(DeviceType device) => [
-    for (final node in nodesForDevice(device)) ...node.gestures,
+    for (final node in entriesForDevice(device)) ...node.gestures,
   ];
 
   int gestureCountForDevice(DeviceType device) =>

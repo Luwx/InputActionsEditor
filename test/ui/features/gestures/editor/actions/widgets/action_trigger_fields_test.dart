@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
 import 'package:input_actions_editor/data/config_decoder.dart';
 import 'package:input_actions_editor/data/config_encoder.dart';
+import 'package:input_actions_editor/domain/edit/config_queries.dart';
 import 'package:input_actions_editor/domain/edit/edit_scope.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
 import 'package:input_actions_editor/model/action.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
@@ -169,11 +169,11 @@ mouse:
     final container = ProviderScope.containerOf(
       tester.element(find.byType(ActionListEditor)),
     );
-    TriggerAction action() => actionsOf(
+    TriggerAction action() => allActions(
       gestureAt(
         container.read(configControllerProvider).requireValue.draft,
         gestureLocation,
-      )!.common,
+      )!.common.actions,
     ).single;
 
     await tester.tap(find.text('Update'));
@@ -252,11 +252,11 @@ mouse:
     final container = ProviderScope.containerOf(
       tester.element(find.byType(ActionListEditor)),
     );
-    TriggerAction action() => actionsOf(
+    TriggerAction action() => allActions(
       gestureAt(
         container.read(configControllerProvider).requireValue.draft,
         gestureLocation,
-      )!.common,
+      )!.common.actions,
     ).single;
 
     await tester.tap(find.text('Conflicting'));
@@ -286,11 +286,11 @@ mouse:
     final container = ProviderScope.containerOf(
       tester.element(find.byType(ActionListEditor)),
     );
-    TriggerAction action() => actionsOf(
+    TriggerAction action() => allActions(
       gestureAt(
         container.read(configControllerProvider).requireValue.draft,
         gestureLocation,
-      )!.common,
+      )!.common.actions,
     ).single;
 
     await tester.tap(find.text('Conflicting'));

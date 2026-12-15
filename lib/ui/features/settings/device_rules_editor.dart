@@ -2,14 +2,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:input_actions_editor/domain/conditions/condition_value_codec.dart';
-import 'package:input_actions_editor/domain/edit/edit_scope.dart';
-import 'package:input_actions_editor/domain/edit/edits/device_rule_edits.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema_extra.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
 import 'package:input_actions_editor/model/condition.dart';
 import 'package:input_actions_editor/model/device_rule.dart';
-import 'package:input_actions_editor/projections/dirty_providers.dart';
-import 'package:input_actions_editor/projections/dirty_saved_providers.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
 import 'package:input_actions_editor/ui/common/layout/sliver_header_support.dart';
 import 'package:input_actions_editor/ui/common/unsaved_changes_dialog.dart';
@@ -32,10 +27,10 @@ class DeviceRulesEditor extends ConsumerWidget {
     final controller = ref.read(configControllerProvider.notifier);
 
     final rules = config.deviceRules;
-    final rulesDirtyState = ref.watch(
-      rootConfigDirtyStateProvider(RootConfigDirtyField.deviceRules),
+    final rulesDirtyState = ref.watchSession(
+      (s) => s.settingsFieldDirty(deviceRulesSection),
     );
-    final savedConfig = ref.watch(savedConfigProvider);
+    final savedConfig = ref.watchSession((s) => s.saved);
 
     return ScrollbarMediaPadding(
       topInset: SliverFrostedAppBar.maxHeight,
@@ -47,9 +42,9 @@ class DeviceRulesEditor extends ConsumerWidget {
               state: rulesDirtyState,
               onRevert: savedConfig == null || savedConfig.deviceRules.isEmpty
                   ? null
-                  : () => controller.add(
-                      ReplaceDeviceRules(savedConfig.deviceRules),
-                      scope: const SettingsScope(),
+                  : () => controller.setSetting(
+                      deviceRulesField,
+                      savedConfig.deviceRules,
                     ),
               child: Text(
                 l10n.deviceRulesTitle,
@@ -64,10 +59,10 @@ class DeviceRulesEditor extends ConsumerWidget {
                 FButton(
                   variant: .outline,
                   size: .sm,
-                  onPress: () => controller.add(
-                    AddDeviceRule(const DeviceRule()),
-                    scope: const SettingsScope(),
-                  ),
+                  onPress: () => controller.setSetting(deviceRulesField, [
+                    ...rules,
+                    const DeviceRule(),
+                  ]),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     spacing: 6,
@@ -106,10 +101,10 @@ class DeviceRulesEditor extends ConsumerWidget {
                     FButton(
                       variant: .outline,
                       size: .sm,
-                      onPress: () => controller.add(
-                        AddDeviceRule(const DeviceRule()),
-                        scope: const SettingsScope(),
-                      ),
+                      onPress: () => controller.setSetting(deviceRulesField, [
+                        ...rules,
+                        const DeviceRule(),
+                      ]),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         spacing: 6,
@@ -133,13 +128,11 @@ class DeviceRulesEditor extends ConsumerWidget {
                   key: ValueKey(i),
                   index: i,
                   rule: rules[i],
-                  onChanged: (r) => controller.add(
-                    UpdateDeviceRule(i, (_) => r),
-                    scope: const SettingsScope(),
-                  ),
-                  onDelete: () => controller.add(
-                    RemoveDeviceRule(i),
-                    scope: const SettingsScope(),
+                  onChanged: (r) =>
+                      controller.setSetting(deviceRuleField(i), r),
+                  onDelete: () => controller.setSetting(
+                    deviceRulesField,
+                    [...rules]..removeAt(i),
                   ),
                   colors: colors,
                   typography: typography,
@@ -175,8 +168,7 @@ class _DeviceRuleCard extends ConsumerWidget {
     final l10n = context.l10n;
     final condLabel = _conditionLabel(rule.conditions, l10n);
     final conditionsField = ref.settingsField(
-      deviceRuleConditionsLens(DeviceRuleLocation(deviceRuleIndex: index)),
-      fallbackValue: () => rule.conditions,
+      deviceRuleConditionsField(index),
     );
 
     return Container(

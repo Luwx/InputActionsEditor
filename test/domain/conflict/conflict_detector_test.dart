@@ -5,7 +5,7 @@ import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/model/finger_range.dart';
 import 'package:input_actions_editor/model/gesture_conflict.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/keyboard_gesture.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/touchpad_gesture.dart';
@@ -37,11 +37,11 @@ void main() {
   group('mouse', () {
     test('two presses on the same button conflict', () {
       final config = Config(
-        mouseNodes: [
-          GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(
             PressGesture(common: common(buttons: [MouseButtonValue.right])),
           ),
-          GestureNode.leaf(
+          GestureEntry.single(
             PressGesture(common: common(buttons: [MouseButtonValue.right])),
           ),
         ],
@@ -53,11 +53,11 @@ void main() {
 
     test('presses on different buttons do not conflict', () {
       final config = Config(
-        mouseNodes: [
-          GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(
             PressGesture(common: common(buttons: [MouseButtonValue.right])),
           ),
-          GestureNode.leaf(
+          GestureEntry.single(
             PressGesture(common: common(buttons: [MouseButtonValue.left])),
           ),
         ],
@@ -67,11 +67,11 @@ void main() {
 
     test('swipes with overlapping directions conflict', () {
       final config = Config(
-        mouseNodes: [
-          GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(
             swipe(SwipeDirection.leftRight, buttons: [MouseButtonValue.right]),
           ),
-          GestureNode.leaf(
+          GestureEntry.single(
             swipe(SwipeDirection.left, buttons: [MouseButtonValue.right]),
           ),
         ],
@@ -83,11 +83,11 @@ void main() {
 
     test('swipes with disjoint directions do not conflict', () {
       final config = Config(
-        mouseNodes: [
-          GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(
             swipe(SwipeDirection.left, buttons: [MouseButtonValue.right]),
           ),
-          GestureNode.leaf(
+          GestureEntry.single(
             swipe(SwipeDirection.right, buttons: [MouseButtonValue.right]),
           ),
         ],
@@ -97,15 +97,15 @@ void main() {
 
     test('different speeds disambiguate overlapping swipes', () {
       final config = Config(
-        mouseNodes: [
-          GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(
             swipe(
               SwipeDirection.left,
               buttons: [MouseButtonValue.right],
               speed: TriggerSpeed.fast,
             ),
           ),
-          GestureNode.leaf(
+          GestureEntry.single(
             swipe(
               SwipeDirection.left,
               buttons: [MouseButtonValue.right],
@@ -119,11 +119,11 @@ void main() {
 
     test('stroke and swipe on the same button are incompatible', () {
       final config = Config(
-        mouseNodes: [
-          GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(
             StrokeGesture(common: common(buttons: [MouseButtonValue.right])),
           ),
-          GestureNode.leaf(
+          GestureEntry.single(
             swipe(SwipeDirection.left, buttons: [MouseButtonValue.right]),
           ),
         ],
@@ -140,11 +140,11 @@ void main() {
         value: ConditionValue.text('meta'),
       );
       final config = Config(
-        mouseNodes: [
-          GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(
             PressGesture(common: common(buttons: [MouseButtonValue.left])),
           ),
-          GestureNode.leaf(
+          GestureEntry.single(
             PressGesture(
               common: common(
                 buttons: [MouseButtonValue.left],
@@ -159,14 +159,14 @@ void main() {
 
     test('instant press blocks a swipe on the same button', () {
       final config = Config(
-        mouseNodes: [
-          GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(
             PressGesture(
               common: common(buttons: [MouseButtonValue.left]),
               instant: true,
             ),
           ),
-          GestureNode.leaf(
+          GestureEntry.single(
             swipe(SwipeDirection.up, buttons: [MouseButtonValue.left]),
           ),
         ],
@@ -178,11 +178,11 @@ void main() {
 
     test('disabled gestures are ignored', () {
       final config = Config(
-        mouseNodes: [
-          GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(
             PressGesture(common: common(buttons: [MouseButtonValue.right])),
           ),
-          GestureNode.leaf(
+          GestureEntry.single(
             PressGesture(
               common: common(buttons: [MouseButtonValue.right], enabled: false),
             ),
@@ -194,9 +194,9 @@ void main() {
 
     test('empty button set acts as a wildcard', () {
       final config = Config(
-        mouseNodes: [
-          GestureNode.leaf(swipe(SwipeDirection.up)),
-          GestureNode.leaf(
+        mouseEntries: [
+          GestureEntry.single(swipe(SwipeDirection.up)),
+          GestureEntry.single(
             swipe(SwipeDirection.up, buttons: [MouseButtonValue.right]),
           ),
         ],
@@ -208,15 +208,15 @@ void main() {
   group('touchpad', () {
     test('same gesture with same fingers conflicts', () {
       const config = Config(
-        touchpadNodes: [
-          GestureNode.leaf(
+        touchpadEntries: [
+          GestureEntry.single(
             TouchpadPinchGesture(
               common: TriggerCommon(),
               fingers: FingerRange(min: 2, max: 2),
               direction: PinchDirection.inward,
             ),
           ),
-          GestureNode.leaf(
+          GestureEntry.single(
             TouchpadPinchGesture(
               common: TriggerCommon(),
               fingers: FingerRange(min: 2, max: 2),
@@ -230,14 +230,14 @@ void main() {
 
     test('different finger counts do not conflict', () {
       const config = Config(
-        touchpadNodes: [
-          GestureNode.leaf(
+        touchpadEntries: [
+          GestureEntry.single(
             TouchpadTapGesture(
               common: TriggerCommon(),
               fingers: FingerRange(min: 2, max: 2),
             ),
           ),
-          GestureNode.leaf(
+          GestureEntry.single(
             TouchpadTapGesture(
               common: TriggerCommon(),
               fingers: FingerRange(min: 3, max: 3),
@@ -250,9 +250,9 @@ void main() {
 
     test('null finger count is a wildcard', () {
       const config = Config(
-        touchpadNodes: [
-          GestureNode.leaf(TouchpadTapGesture(common: TriggerCommon())),
-          GestureNode.leaf(
+        touchpadEntries: [
+          GestureEntry.single(TouchpadTapGesture(common: TriggerCommon())),
+          GestureEntry.single(
             TouchpadTapGesture(
               common: TriggerCommon(),
               fingers: FingerRange(min: 3, max: 3),
@@ -265,14 +265,14 @@ void main() {
 
     test('pinch and rotate on the same fingers do not conflict', () {
       const config = Config(
-        touchpadNodes: [
-          GestureNode.leaf(
+        touchpadEntries: [
+          GestureEntry.single(
             TouchpadPinchGesture(
               common: TriggerCommon(),
               fingers: FingerRange(min: 2, max: 2),
             ),
           ),
-          GestureNode.leaf(
+          GestureEntry.single(
             TouchpadRotateGesture(
               common: TriggerCommon(),
               fingers: FingerRange(min: 2, max: 2),
@@ -287,11 +287,11 @@ void main() {
   group('keyboard', () {
     test('identical shortcuts conflict', () {
       const config = Config(
-        keyboardNodes: [
-          GestureNode.leaf(
+        keyboardEntries: [
+          GestureEntry.single(
             ShortcutGesture(common: TriggerCommon(), keys: ['leftctrl', 'z']),
           ),
-          GestureNode.leaf(
+          GestureEntry.single(
             ShortcutGesture(common: TriggerCommon(), keys: ['z', 'leftctrl']),
           ),
         ],
@@ -301,11 +301,11 @@ void main() {
 
     test('different shortcuts do not conflict', () {
       const config = Config(
-        keyboardNodes: [
-          GestureNode.leaf(
+        keyboardEntries: [
+          GestureEntry.single(
             ShortcutGesture(common: TriggerCommon(), keys: ['leftctrl', 'z']),
           ),
-          GestureNode.leaf(
+          GestureEntry.single(
             ShortcutGesture(common: TriggerCommon(), keys: ['leftctrl', 'y']),
           ),
         ],
@@ -327,9 +327,9 @@ void main() {
       ' with instant right+left press',
       () {
         final config = Config(
-          mouseNodes: [
-            GestureNode.leaf(instantRightLeft()),
-            const GestureNode.leaf(StrokeGesture(common: TriggerCommon())),
+          mouseEntries: [
+            GestureEntry.single(instantRightLeft()),
+            const GestureEntry.single(StrokeGesture(common: TriggerCommon())),
           ],
         );
         final conflicts = detectConflicts(config);
@@ -343,9 +343,9 @@ void main() {
       ' with instant right+left press',
       () {
         final config = Config(
-          mouseNodes: [
-            GestureNode.leaf(instantRightLeft()),
-            GestureNode.leaf(
+          mouseEntries: [
+            GestureEntry.single(instantRightLeft()),
+            GestureEntry.single(
               StrokeGesture(common: common(buttons: [MouseButtonValue.left])),
             ),
           ],
@@ -359,9 +359,9 @@ void main() {
       ' with instant right+left press',
       () {
         final config = Config(
-          mouseNodes: [
-            GestureNode.leaf(instantRightLeft()),
-            GestureNode.leaf(
+          mouseEntries: [
+            GestureEntry.single(instantRightLeft()),
+            GestureEntry.single(
               StrokeGesture(common: common(buttons: [MouseButtonValue.right])),
             ),
           ],
@@ -375,9 +375,9 @@ void main() {
       ' with instant right+left press',
       () {
         final config = Config(
-          mouseNodes: [
-            GestureNode.leaf(instantRightLeft()),
-            GestureNode.leaf(
+          mouseEntries: [
+            GestureEntry.single(instantRightLeft()),
+            GestureEntry.single(
               StrokeGesture(
                 common: common(
                   buttons: [MouseButtonValue.left, MouseButtonValue.right],
@@ -395,15 +395,15 @@ void main() {
 
   test('describeFrom references the other gesture', () {
     final config = Config(
-      mouseNodes: [
-        GestureNode.leaf(
+      mouseEntries: [
+        GestureEntry.single(
           PressGesture(
             common: common(
               buttons: [MouseButtonValue.right],
             ).copyWith(name: 'First'),
           ),
         ),
-        GestureNode.leaf(
+        GestureEntry.single(
           PressGesture(
             common: common(
               buttons: [MouseButtonValue.right],

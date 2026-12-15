@@ -1,18 +1,15 @@
+import 'package:edit_tree/edit_tree.dart';
 import 'package:flutter/foundation.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart'
-    as schema;
-import 'package:input_actions_editor/model/config.dart';
-import 'package:input_actions_editor/model/enums.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
-import 'package:input_actions_editor/model/trigger_common.dart';
+import 'package:input_actions_editor/domain/edit/config_tree.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 
 /// A place an undone or redone change can be shown at.
 @immutable
 class EditReveal {
   const EditReveal({
-    required this.before,
-    required this.after,
-    required this.ticket,
+    required this.changes,
+    this.ticket = 0,
+    this.moved = const {},
     this.gesture,
     this.group,
     this.actionEditId,
@@ -21,17 +18,18 @@ class EditReveal {
          'An EditReveal points at one gesture or one group.',
        );
 
-  final schema.GestureLocation? gesture;
+  final GestureLocation? gesture;
 
   /// Set instead of [gesture] when the step changed a group's own properties,
   /// which are edited in the group settings pane rather than in the list.
-  final schema.GestureGroupLocation? group;
+  final GestureGroupLocation? group;
   final int? actionEditId;
 
-  /// The two documents the step sat between. Both are held so the fields it
-  /// changed stay the same set as the draft moves on.
-  final Config before;
-  final Config after;
+  /// Each touched node's data before and after the step, by node id.
+  final Map<int, (Object?, Object?)> changes;
+
+  /// Entities the step took out of one place and put in another.
+  final Set<int> moved;
 
   /// Rises on every reveal, so repeating one still notifies listeners.
   final int ticket;
@@ -40,96 +38,130 @@ class EditReveal {
     gesture: gesture,
     group: group,
     actionEditId: actionEditId,
-    before: before,
-    after: after,
+    changes: changes,
+    moved: moved,
     ticket: ticket,
   );
 
-  @override
-  bool operator ==(Object other) =>
-      other is EditReveal &&
-      other.gesture == gesture &&
-      other.group == group &&
-      other.actionEditId == actionEditId &&
-      other.before == before &&
-      other.after == after &&
-      other.ticket == ticket;
+  bool touched(int id) => changes.containsKey(id);
 
-  @override
-  int get hashCode =>
-      Object.hash(gesture, group, actionEditId, before, after, ticket);
+  /// Whether [field] is all the step changed on the node [id].
+  bool changedOnly(int id, Field<Object?, Object?> field) {
+    final change = changes[id];
+    if (change == null) return false;
+    final (before, after) = change;
+    return field.canRead(before) &&
+        field.canRead(after) &&
+        deepEquals(
+          field.normalize(field.write(before, field.read(after))),
+          field.normalize(after),
+        );
+  }
+
+  /// Whether the step changed any of [fields] on the node [id].
+  bool changed(int id, Iterable<Field<Object?, Object?>> fields) {
+    final change = changes[id];
+    if (change == null) return false;
+    final (before, after) = change;
+    return fields.any((field) => field.changedBetween(before, after));
+  }
 }
 
-/// The first gesture [after] holds that [before] did not, or held differently,
-/// and the action inside it that changed, or the group whose own properties
-/// changed. Null when nothing in [after] can be pointed at, which is what a
-/// removal leaves behind.
-EditReveal? findEditReveal(Config before, Config after) {
-  for (final device in DeviceType.values) {
-    final previous = {
-      for (final gesture in schema.gesturesForDevice(before, device))
-        ?gesture.common.editId: gesture,
-    };
-    for (final gesture in schema.gesturesForDevice(after, device)) {
-      final editId = gesture.common.editId;
-      if (editId == null) continue;
-      final was = previous[editId];
-      if (was == gesture) continue;
-      return EditReveal(
-        gesture: schema.GestureLocation(device: device, editId: editId),
-        actionEditId: was == null
-            ? null
-            : _changedAction(was.common, gesture.common),
-        before: before,
-        after: after,
-        ticket: 0,
-      );
+/// What [entry] leaves to point at once [undone] or redone; null when it only
+/// removed things or touched the settings.
+EditReveal? revealOf(HistoryEntry entry, {required bool undone}) {
+  final changes = <int, (Object?, Object?)>{};
+  final ordered = undone ? entry.changes.reversed : entry.changes;
+  for (final change in ordered) {
+    if (change is! ValueChange) continue;
+    final (before, after) = undone
+        ? (change.after, change.before)
+        : (change.before, change.after);
+    final id = change.owner.id;
+    changes[id] = (changes.containsKey(id) ? changes[id]!.$1 : before, after);
+  }
+  final removed = <EditNode<Object>>{};
+  final added = <EditNode<Object>>{};
+  for (final change in entry.changes) {
+    if (change is! ListChange) continue;
+    final (before, after) = undone
+        ? (change.after, change.before)
+        : (change.before, change.after);
+    removed.addAll(before.where((node) => !after.contains(node)));
+    added.addAll(after.where((node) => !before.contains(node)));
+    if (before.length == after.length && before.toSet().containsAll(after)) {
+      added.addAll(after);
+      removed.addAll(after);
     }
-    for (final location in _groupLocations(after, device)) {
-      if (schema.changedGestureGroupFields(before, after, location).isEmpty) {
-        continue;
-      }
-      return EditReveal(
-        group: location,
-        before: before,
-        after: after,
-        ticket: 0,
-      );
+  }
+  final moved = {
+    for (final node in added)
+      if (removed.contains(node)) node.id,
+  };
+  for (final change in entry.changes) {
+    final target = switch (change) {
+      ValueChange() => change.owner,
+      ListChange(:final parent, :final before, :final after) => _added(
+        undone ? after : before,
+        undone ? before : after,
+        parent,
+      ),
+      _ => null,
+    };
+    if (target == null || !target.attached) continue;
+    final reveal = _revealAt(target, changes, moved);
+    if (reveal != null) return reveal;
+  }
+  return null;
+}
+
+EditNode<Object>? _added(
+  List<EditNode<Object>> before,
+  List<EditNode<Object>> after,
+  EditNode<Object> parent,
+) {
+  final added = after.where((node) => !before.contains(node)).firstOrNull;
+  if (added is GroupNode) return _firstGesture(added) ?? added;
+  return added ?? (parent is ConfigRoot || parent is GroupNode ? null : parent);
+}
+
+GestureNode? _firstGesture(GroupNode group) {
+  for (final node in group.children.items) {
+    switch (node) {
+      case GestureNode():
+        return node;
+      case GroupNode():
+        if (_firstGesture(node) case final gesture?) return gesture;
     }
   }
   return null;
 }
 
-Iterable<schema.GestureGroupLocation> _groupLocations(
-  Config config,
-  DeviceType device,
-) sync* {
-  Iterable<schema.GestureGroupLocation> walk(
-    List<GestureNode> nodes,
-  ) sync* {
-    for (final node in nodes) {
-      if (node is! GestureGroupNode) continue;
-      final location = schema.gestureGroupLocationOf(device, node);
-      if (location != null) yield location;
-      yield* walk(node.children);
-    }
-  }
+EditReveal? _revealAt(
+  EditNode<Object> target,
+  Map<int, (Object?, Object?)> changes,
+  Set<int> moved,
+) {
+  EditReveal at({
+    GestureLocation? gesture,
+    GestureGroupLocation? group,
+    int? action,
+  }) => EditReveal(
+    gesture: gesture,
+    group: group,
+    actionEditId: action,
+    changes: changes,
+    moved: moved,
+  );
 
-  yield* walk(schema.gestureNodesForDevice(config, device));
-}
-
-int? _changedAction(TriggerCommon before, TriggerCommon after) {
-  final previous = {
-    for (final action in schema.actionsOf(before)) ?action.editId: action,
+  return switch (target) {
+    GestureNode() => at(gesture: target.location),
+    GroupNode() => at(group: target.location),
+    ActionNode(:final gesture?) => at(
+      gesture: gesture.location,
+      action: target.id,
+    ),
+    MenuItemNode(:final parent?) => _revealAt(parent, changes, moved),
+    _ => null,
   };
-  int? changed;
-  // A group holds its children, so it differs whenever one of them does. The
-  // walk is parents first, so the last match is the one that changed itself.
-  for (final action in schema.actionsOf(after)) {
-    final editId = action.editId;
-    if (editId == null) continue;
-    if (previous[editId] == action) continue;
-    changed = editId;
-  }
-  return changed;
 }

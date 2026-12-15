@@ -10,10 +10,11 @@ import 'package:input_actions_editor/app_state/app_router.dart';
 import 'package:input_actions_editor/app_state/navigation/app_destination.dart';
 import 'package:input_actions_editor/app_state/navigation/nav_controller.dart';
 import 'package:input_actions_editor/data/yaml/stroke_yaml.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/config_queries.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/stroke.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
@@ -436,14 +437,14 @@ final String _b = base64Encode(<int>[
 final String _c = base64Encode(<int>[0, 50, 0, 0, 100, 50, 100, 0]);
 
 Config _seed() => Config(
-  mouseNodes: [
-    GestureNode.leaf(
+  mouseEntries: [
+    GestureEntry.single(
       StrokeGesture(
         common: const TriggerCommon(),
         strokes: [Stroke(_a), Stroke(_b)],
       ),
     ),
-    GestureNode.leaf(
+    GestureEntry.single(
       StrokeGesture(common: const TriggerCommon(), strokes: [Stroke(_a)]),
     ),
   ],

@@ -5,8 +5,8 @@ import 'package:input_actions_editor/model/action.dart';
 import 'package:input_actions_editor/model/condition.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
 import 'package:input_actions_editor/ui/common/attention_flash.dart';
-import 'package:input_actions_editor/ui/common/tree_list/list_transitions.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/widgets/action_list/widgets/action_group_flow.dart';
+import 'package:tree_list/tree_list.dart';
 
 import '../../../../../../../../helpers/action_list_harness.dart';
 import '../../../../../../../../helpers/themed_app.dart';

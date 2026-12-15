@@ -5,12 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:input_actions_editor/app_state/app_router.dart';
 import 'package:input_actions_editor/app_state/navigation/app_destination.dart';
 import 'package:input_actions_editor/app_state/navigation/nav_controller.dart';
-import 'package:input_actions_editor/domain/edit/edit_scope.dart';
+import 'package:input_actions_editor/domain/edit/config_queries.dart';
 import 'package:input_actions_editor/domain/edit/edits/gesture_edits.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/keyboard_gesture.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
@@ -26,8 +25,10 @@ import '../../helpers/themed_app.dart';
 void main() {
   group('shortcuts', () {
     const seed = Config(
-      mouseNodes: [
-        GestureNode.leaf(PressGesture(common: TriggerCommon(threshold: '1'))),
+      mouseEntries: [
+        GestureEntry.single(
+          PressGesture(common: TriggerCommon(threshold: '1')),
+        ),
       ],
     );
 
@@ -58,12 +59,11 @@ void main() {
         DeviceType.mouse,
         0,
       )!;
-      notifier.add(
-        UpdateGestureCommon(
+      notifier.edit(
+        (tree) => tree.updateCommon(
           location,
           (common) => common.copyWith(threshold: '99'),
         ),
-        scope: const GesturesScope(),
       );
 
       String? threshold() => container
@@ -118,12 +118,11 @@ void main() {
         DeviceType.mouse,
         0,
       )!;
-      notifier.add(
-        UpdateGestureCommon(
+      notifier.edit(
+        (tree) => tree.updateCommon(
           location,
           (common) => common.copyWith(threshold: '99'),
         ),
-        scope: const GesturesScope(),
       );
 
       String? threshold() => container
@@ -152,8 +151,8 @@ void main() {
     setUpAll(loadAppFonts);
 
     const seed = Config(
-      mouseNodes: [
-        GestureNode.leaf(
+      mouseEntries: [
+        GestureEntry.single(
           PressGesture(
             common: TriggerCommon(name: 'old name', threshold: '1'),
           ),
@@ -259,24 +258,24 @@ void main() {
     setUpAll(loadAppFonts);
 
     const seed = Config(
-      mouseNodes: [
-        GestureNode.leaf(
+      mouseEntries: [
+        GestureEntry.single(
           PressGesture(common: TriggerCommon(name: 'first')),
         ),
-        GestureNode.group(
+        GestureEntry.group(
           name: 'a group',
           children: [
-            GestureNode.leaf(
+            GestureEntry.single(
               PressGesture(common: TriggerCommon(name: 'inside')),
             ),
           ],
         ),
-        GestureNode.leaf(
+        GestureEntry.single(
           PressGesture(common: TriggerCommon(name: 'third')),
         ),
       ],
-      keyboardNodes: [
-        GestureNode.leaf(
+      keyboardEntries: [
+        GestureEntry.single(
           ShortcutGesture(common: TriggerCommon(name: 'keyboard one')),
         ),
       ],
@@ -441,8 +440,8 @@ void main() {
             .read(configControllerProvider)
             .requireValue
             .draft
-            .mouseNodes
-            .whereType<GestureGroupNode>()
+            .mouseEntries
+            .whereType<GestureGroup>()
             .single
             .editId!;
         container.read(collapsedGroupsProvider.notifier).toggle(groupKey);

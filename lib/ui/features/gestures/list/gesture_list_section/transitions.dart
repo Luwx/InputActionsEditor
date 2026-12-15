@@ -145,13 +145,14 @@ _GestureTransitions _useGestureTransitions(
     // identity-keyed, so the result passes straight through and the selection
     // keeps pointing at the moved rows by itself. The ghosts come from the
     // draft change itself, so a drop, an undo and a redo all animate alike.
-    ref.read(gestureCommandsProvider).reorderGesturesAndGroups(
-      device,
-      result.orderedItemIds,
-      {
-        for (final id in result.movedItemIds) id: result.groupId,
-      },
-    );
+    ref
+        .read(gestureCommandsProvider)
+        .moveGestures(
+          device,
+          result.orderedItemIds,
+          result.movedItemIds,
+          result.groupId,
+        );
   }
 
   ref.listen(draftConfigProvider, (previous, next) {

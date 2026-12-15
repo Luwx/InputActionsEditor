@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:forui/forui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
 import 'package:input_actions_editor/ui/common/label_with_tooltip.dart';
 import 'package:input_actions_editor/ui/common/unsaved_marker.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/state/edit_location_scope.dart';
@@ -18,8 +18,8 @@ class EditorSleep extends HookConsumerWidget {
     final l10n = context.l10n;
     final field = ref.actionField(
       context,
-      actionDurationLens,
-      fallbackValue: () => 0,
+      actionDurationField,
+      fallback: () => 0,
     );
     final controller = useSyncedTextController(
       field.value.toString(),
@@ -29,7 +29,7 @@ class EditorSleep extends HookConsumerWidget {
       },
     );
     return RevealedField(
-      field: ConfigDirtyField.actionDuration,
+      field: actionDurationField,
       child: FTextField(
         control: FTextFieldControl.managed(controller: controller),
         label: UnsavedLabel(

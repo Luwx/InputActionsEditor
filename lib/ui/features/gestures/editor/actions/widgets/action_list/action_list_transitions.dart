@@ -4,13 +4,12 @@
 library;
 
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/model/action.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
-import 'package:input_actions_editor/ui/common/tree_list/list_transitions.dart';
-import 'package:input_actions_editor/ui/common/tree_list/tree_motion.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/state/action_editor_notifier.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/state/action_rows.dart';
+import 'package:tree_list/tree_list.dart';
 
 /// What a ghost row needs to render itself once its action has left the slot:
 /// the captured action, and the row metadata that gives it its indent.
@@ -52,12 +51,12 @@ void captureActionGhosts(
   ActionSource source,
   List<int> keys,
 ) {
-  final draft = ref.read(draftConfigProvider);
+  final session = ref.read(configSessionProvider);
   transitions.capture(
     _actionGhosts(
       ref.read(actionListEditorProvider(source)).rows,
       keys.toSet(),
-      (row) => actionAt(draft, row.location),
+      (row) => session.action(row.location),
     ),
     reenters: false,
   );

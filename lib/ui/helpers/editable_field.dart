@@ -1,14 +1,10 @@
 import 'package:collection/collection.dart';
-import 'package:edit_schema_generator/edit_schema_generator.dart';
+import 'package:edit_tree/edit_tree.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:input_actions_editor/domain/diff/dirty_semantics.dart';
-import 'package:input_actions_editor/domain/edit/config_edit.dart';
-import 'package:input_actions_editor/domain/edit/edit_scope.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart'
-    show ConfigDirtyField, GestureLocation;
-import 'package:input_actions_editor/model/config.dart';
-import 'package:input_actions_editor/projections/dirty_providers.dart';
+import 'package:input_actions_editor/domain/edit/config_tree.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
 
 /// See [ConfigController.tagEdits].
@@ -19,6 +15,7 @@ void tagEdits(BuildContext context, Object source, VoidCallback run) =>
 
 class EditableField<T> {
   const EditableField({
+    required this.field,
     required this.value,
     required this.dirty,
     required this.onChanged,
@@ -26,6 +23,8 @@ class EditableField<T> {
     this.mixed = false,
   });
 
+  /// What an undo of this field reveals, and how it reads as text.
+  final Field<Object?, T> field;
   final T value;
   final DirtyMarkState dirty;
   final ValueChanged<T> onChanged;
@@ -36,233 +35,145 @@ class EditableField<T> {
   final bool mixed;
 
   bool get isDirty => dirty.isDirty;
-}
 
-class SchemaEditableField<T> {
-  const SchemaEditableField({
-    required this.value,
-    required this.dirty,
-    required this.onChanged,
-    required this.onRevert,
-    required this.adapter,
-    required this.dirtyField,
-    this.mixed = false,
-  });
-
-  final T value;
-
-  /// What an undo of this field reveals.
-  final ConfigDirtyField dirtyField;
-  final DirtyMarkState dirty;
-  final ValueChanged<T> onChanged;
-  final VoidCallback? onRevert;
-  final FieldAdapterSpec<T> adapter;
-
-  /// See [EditableField.mixed].
-  final bool mixed;
-
-  bool get isDirty => dirty.isDirty;
-
-  SchemaEditableField<T> withValue(T value) => SchemaEditableField<T>(
+  EditableField<T> withValue(T value) => EditableField<T>(
+    field: field,
     value: value,
     dirty: dirty,
     onChanged: onChanged,
     onRevert: onRevert,
-    adapter: adapter,
-    dirtyField: dirtyField,
     mixed: mixed,
   );
 
-  String get text => adapter.format(value);
+  String get text => field.adapter.format(value);
 
   void onTextChanged(TextEditingValue value) {
-    switch (adapter.parse(value.text)) {
-      case FieldParseAccepted<T>(value: final parsed):
-        onChanged(parsed);
-      case FieldParseRejected<T>():
-        break;
+    if (field.adapter.parse(value.text) case (final parsed,)) {
+      onChanged(parsed);
     }
   }
 }
 
 extension FieldAccess on WidgetRef {
-  EditableField<T> settingsField<T>(
-    Lens<Config, T> lens, {
+  EditableField<T> bind<V extends Object, T>(
+    int? id,
+    Field<V, T> field, {
     DirtyMarkState? dirty,
-    T Function()? fallbackValue,
-    bool Function(Config config)? canRead,
-  }) => field<T>(
-    lens,
-    dirty: dirty,
-    fallbackValue: fallbackValue,
-    canRead: canRead,
-    scope: const SettingsScope(),
-  );
-
-  EditableField<T> field<T>(
-    Lens<Config, T> lens, {
-    DirtyMarkState? dirty,
-    T Function()? fallbackValue,
-    EditScope? scope,
-    bool Function(Config config)? canRead,
+    T Function()? fallback,
   }) {
     final controller = read(configControllerProvider.notifier);
-    final result = watch(
+    TrackedValue<V>? target(ConfigTree tree) {
+      final node = id == null ? tree.root : tree.node<EditNode<V>>(id);
+      return node is EditNode<V> ? node.data : null;
+    }
+
+    final current = watch(
       configControllerProvider.select(
-        (state) => _readLens(state, lens, canRead),
+        (s) => _read(s.requireValue, id, field),
       ),
     );
-    if (!result.readable && fallbackValue == null) {
-      throw StateError(
-        'No config value or fallback available for field ${lens.name}',
-      );
-    }
-    final dirtyState = dirty ?? watch(lensDirtyStateProvider(lens))!;
-    final value = result.readable ? result.value as T : fallbackValue!();
+    final state = dirty ?? current.dirty;
     return EditableField<T>(
-      value: value,
-      dirty: dirtyState,
-      onChanged: (value) =>
-          controller.add(SetLens<T>(lens, value), scope: scope),
-      onRevert: dirtyState.canRevert
-          ? () => controller.revert<T>(lens, scope: scope)
+      field: field,
+      value: current.readable ? current.value as T : _fallback(field, fallback),
+      dirty: state,
+      onChanged: (value) => controller.setField(target, field, value),
+      onRevert: state.canRevert
+          ? () => controller.revertField(target, field)
           : null,
     );
   }
 
-  SchemaEditableField<T> schemaField<TLocation, T>(
-    GeneratedEditField<Config, TLocation, T, Lens<Config, T>> field, {
-    required TLocation location,
+  EditableField<T> settingsField<T>(
+    SettingsField<T> field, {
     DirtyMarkState? dirty,
-    EditScope? scope,
-    bool Function(Config config)? canRead,
-  }) {
-    final editable = this.field<T>(
-      field.lens(location),
-      dirty: dirty,
-      scope: scope,
-      canRead: canRead,
-      // Show the schema default when the lens is unreadable (wrong union case
-      // or stale location), so the default lives only in the schema.
-      fallbackValue: field.defaultValue == null
-          ? null
-          : () => field.defaultValue as T,
-    );
-    return SchemaEditableField<T>(
-      value: editable.value,
-      dirty: editable.dirty,
-      onChanged: editable.onChanged,
-      onRevert: editable.onRevert,
-      adapter: field.adapter,
-      dirtyField: _dirtyFieldOf(field),
-    );
-  }
+  }) => bind(null, field, dirty: dirty);
 
-  /// Reads one field reduced across [selection] and writes by fanning the new
-  /// value out to every selected gesture as one undoable [BatchEdit].
+  EditableField<T> groupField<T>(
+    GestureGroupLocation location,
+    GroupField<T> field,
+  ) => bind(location.editId, field);
+
+  EditableField<T> menuItemField<T>(
+    MenuItemLocation location,
+    MenuItemField<T> field, {
+    T Function()? fallback,
+  }) => bind(location.itemId, field, fallback: fallback);
+
+  /// Reads [field] reduced across [selection] and writes by fanning the new
+  /// value out to every selected gesture as one undo step.
   EditableField<T> bulkField<T>(
     Set<GestureLocation> selection,
-    Lens<Config, T> Function(GestureLocation location) lensFor, {
-    T Function()? fallbackValue,
+    GestureField<T> field, {
+    T Function()? fallback,
   }) {
     final controller = read(configControllerProvider.notifier);
-    final result = watch(
+    final current = watch(
       configControllerProvider.select(
-        (state) => _reduceBulk(state, selection, lensFor, fallbackValue),
+        (s) => _reduce(s.requireValue, selection, field),
       ),
     );
     return EditableField<T>(
-      value: result.value,
+      field: field,
+      value: current.readable && !current.mixed
+          ? current.value as T
+          : _fallback(field, fallback, current.value),
       dirty: DirtyMarkState.clean,
-      mixed: result.mixed,
-      onChanged: (value) => controller.add(
-        BatchEdit(
-          [for (final loc in selection) SetLens<T>(lensFor(loc), value)],
-          label: 'bulk edit ${lensFor(selection.first).name}',
-        ),
-        scope: const GesturesScope(),
-      ),
+      mixed: current.mixed,
+      onChanged: (value) => controller.edit((tree) {
+        for (final location in selection) {
+          final cell = tree.gesture(location)?.data;
+          if (cell == null || !field.canRead(cell.value)) continue;
+          cell.value = field.write(cell.value, value);
+        }
+      }),
       onRevert: null,
     );
   }
-
-  SchemaEditableField<T> bulkSchemaField<T>(
-    Set<GestureLocation> selection,
-    GeneratedEditField<Config, GestureLocation, T, Lens<Config, T>> field, {
-    T Function()? fallbackValue,
-  }) {
-    final editable = bulkField<T>(
-      selection,
-      field.lens,
-      fallbackValue:
-          fallbackValue ??
-          (field.defaultValue != null
-              ? () => field.defaultValue as T
-              : null is T
-              ? () => null as T
-              : null),
-    );
-    return SchemaEditableField<T>(
-      value: editable.value,
-      dirty: editable.dirty,
-      mixed: editable.mixed,
-      onChanged: editable.onChanged,
-      onRevert: editable.onRevert,
-      adapter: field.adapter,
-      dirtyField: _dirtyFieldOf(field),
-    );
-  }
 }
 
-// The generator types dirty fields as Object.
-ConfigDirtyField _dirtyFieldOf(
-  GeneratedEditField<Config, Object?, Object?, Object?> field,
-) => field.dirtyField as ConfigDirtyField;
+T _fallback<T>(
+  Field<Object?, T> field,
+  T Function()? fallback, [
+  Object? otherwise,
+]) {
+  if (fallback != null) return fallback();
+  if (field.defaultValue case final value?) return value;
+  return (null is T ? null : otherwise) as T;
+}
+
+({bool readable, Object? value, DirtyMarkState dirty})
+_read<V extends Object, T>(
+  EditSession session,
+  int? id,
+  Field<V, T> field,
+) {
+  final value = session.value<V>(id);
+  if (value == null || !field.canRead(value)) {
+    return (readable: false, value: null, dirty: DirtyMarkState.clean);
+  }
+  return (
+    readable: true,
+    value: field.read(value),
+    dirty: field.dirtyBetween(value, session.savedValue<V>(id)),
+  );
+}
 
 const DeepCollectionEquality _deepEquality = DeepCollectionEquality();
 
-({bool readable, T value, bool mixed}) _reduceBulk<T>(
-  AsyncValue<EditSession> state,
+({bool readable, Object? value, bool mixed}) _reduce<T>(
+  EditSession session,
   Iterable<GestureLocation> selection,
-  Lens<Config, T> Function(GestureLocation location) lensFor,
-  T Function()? fallbackValue,
+  GestureField<T> field,
 ) {
-  final config = state.requireValue.draft;
-  T? shared;
-  var hasShared = false;
-  var mixed = false;
-  for (final location in selection) {
-    final lens = lensFor(location);
-    if (!lens.canGet(config)) continue;
-    final value = lens.get(config);
-    if (!hasShared) {
-      shared = value;
-      hasShared = true;
-    } else if (!mixed && !_deepEquality.equals(shared, value)) {
-      mixed = true;
-    }
-  }
-  if (!hasShared) {
-    return (readable: false, value: fallbackValue?.call() as T, mixed: false);
-  }
-  if (mixed) {
-    return (
-      readable: true,
-      value: fallbackValue != null ? fallbackValue() : shared as T,
-      mixed: true,
-    );
-  }
-  return (readable: true, value: shared as T, mixed: false);
-}
-
-({bool readable, T? value}) _readLens<T>(
-  AsyncValue<EditSession> state,
-  Lens<Config, T> lens,
-  bool Function(Config config)? canRead,
-) {
-  final config = state.requireValue.draft;
-  if (!lens.canGet(config) || (canRead != null && !canRead(config))) {
-    return (readable: false, value: null);
-  }
-  return (readable: true, value: lens.get(config));
+  final values = [
+    for (final location in selection)
+      if (session.gesture(location) case final gesture?
+          when field.canRead(gesture))
+        field.read(gesture),
+  ];
+  if (values.isEmpty) return (readable: false, value: null, mixed: false);
+  final shared = values.first;
+  final mixed = values.any((value) => !_deepEquality.equals(value, shared));
+  return (readable: true, value: shared, mixed: mixed);
 }

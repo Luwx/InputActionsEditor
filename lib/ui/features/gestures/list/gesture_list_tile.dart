@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 
+import 'package:edit_tree/edit_tree.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/config_queries.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/model/gesture.dart';
 import 'package:input_actions_editor/model/keyboard_gesture.dart';
@@ -13,7 +15,6 @@ import 'package:input_actions_editor/model/stroke.dart';
 import 'package:input_actions_editor/model/touchpad_gesture.dart';
 import 'package:input_actions_editor/model/touchscreen_gesture.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
-import 'package:input_actions_editor/projections/dirty_providers.dart';
 import 'package:input_actions_editor/projections/inheritance_provider.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
 import 'package:input_actions_editor/ui/common/unsaved_marker.dart';
@@ -75,7 +76,8 @@ class GestureListTile extends ConsumerWidget {
     if (gesture == null) return const SizedBox.shrink();
     final common = gesture.common;
     final isDirty =
-        gestureOverride == null && ref.watch(gestureDirtyProvider(location));
+        gestureOverride == null &&
+        ref.watchSession((s) => s.gestureDirty(location).isDirty);
     final isDisabled = common.enabled == false || groupDisabled;
     final effective = gestureOverride == null
         ? ref.watch(

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:forui/forui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
 import 'package:input_actions_editor/ui/common/unsaved_marker.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/state/edit_location_scope.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/widgets/revealed_field.dart';
@@ -16,18 +16,18 @@ class EditorRaw extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final schemaField = ref.actionSchemaField(context, actionRawField);
+    final field = ref.actionField(context, actionRawField);
     final controller = useSyncedTextController(
-      schemaField.text,
-      schemaField.onTextChanged,
+      field.text,
+      field.onTextChanged,
     );
     return RevealedField(
-      field: ConfigDirtyField.actionRaw,
+      field: actionRawField,
       child: FTextField(
         control: FTextFieldControl.managed(controller: controller),
         label: UnsavedLabel(
-          state: schemaField.dirty,
-          onRevert: schemaField.onRevert,
+          state: field.dirty,
+          onRevert: field.onRevert,
           child: Text(l10n.actionMetaRawLabel),
         ),
         maxLines: null,

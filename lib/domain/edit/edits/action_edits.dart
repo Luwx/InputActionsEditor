@@ -1,203 +1,104 @@
-import 'package:input_actions_editor/domain/edit/config_edit.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:edit_tree/edit_tree.dart';
+import 'package:input_actions_editor/domain/edit/config_tree.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/model/action.dart';
-import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
 
-/// Structural edits to the action tree of a single gesture. Actions are
-/// addressed by [ActionLocation] (identity, not position), so an edit keeps
-/// naming the same action at any depth. [RestoreConfig] is the inverse, since
-/// the precise reverse of a tree splice is tedious to derive.
+extension ActionEdits on ConfigTree {
+  /// The group [parentKey]'s actions, or [source]'s root level.
+  NodeChildren<ActionNode>? _level(ActionSource source, int? parentKey) {
+    if (parentKey == null) return actions(source);
+    final parent = node<ActionNode>(parentKey);
+    return parent != null && parent.isGroup ? parent.children : null;
+  }
 
-/// Appends [action] to the gesture's action list, or to the actions of the
-/// group [parentKey] when given.
-final class AddAction extends ConfigEdit {
-  AddAction(this.source, this.action, {this.parentKey});
+  /// Null when [parentKey] names no group.
+  ActionNode? addAction(
+    ActionSource source,
+    TriggerAction action, {
+    int? parentKey,
+  }) {
+    final target = _level(source, parentKey);
+    if (target == null) return null;
+    final entity = ActionNode(this, action);
+    target.add(entity);
+    return entity;
+  }
 
-  final ActionSource source;
-  final TriggerAction action;
-  final int? parentKey;
+  /// Keys inside another key's subtree go with it.
+  void removeActions(Iterable<int> keys) {
+    for (final action in _outermost(keys)) {
+      action.detach();
+    }
+  }
 
-  @override
-  String get label => 'add action';
+  void duplicateActions(Iterable<int> keys) {
+    for (final action in _outermost(keys)) {
+      action.container!.insert([
+        ActionNode(this, action.draft),
+      ], after: action);
+    }
+  }
 
-  @override
-  Config apply(Config config) => source.update(config, (common) {
-    final parent = parentKey;
-    return parent == null
-        ? addAction(common, action)
-        : addActionToParent(common, parent, action);
-  });
-
-  @override
-  ConfigEdit inverse(Config config) =>
-      RestoreGestures(config, label: 'remove action');
-}
-
-/// Removes [keys], each together with its nested actions, as one edit. A key
-/// already covered by another one's subtree is a no-op.
-final class RemoveActions extends ConfigEdit {
-  RemoveActions(this.source, this.keys);
-
-  final ActionSource source;
-  final List<int> keys;
-
-  @override
-  String get label => keys.length == 1 ? 'remove action' : 'remove actions';
-
-  @override
-  Config apply(Config config) => source.update(config, (common) {
-    var next = common;
+  void setActionsEnabled(Iterable<int> keys, {required bool enabled}) {
     for (final key in keys) {
-      next = removeAction(next, key);
+      node<ActionNode>(
+        key,
+      )?.data.update((action) => action.copyWith(enabled: enabled));
     }
-    return next;
-  });
+  }
 
-  @override
-  ConfigEdit inverse(Config config) =>
-      RestoreGestures(config, label: 'add action');
+  /// After [afterKey] in their order, otherwise last in the group [parentKey],
+  /// otherwise last at the root.
+  void insertActions(
+    ActionSource source,
+    List<TriggerAction> actions, {
+    int? afterKey,
+    int? parentKey,
+  }) {
+    final entities = [for (final action in actions) ActionNode(this, action)];
+    final anchor = afterKey == null ? null : node<ActionNode>(afterKey);
+    (anchor?.container ?? _level(source, parentKey))?.insert(
+      entities,
+      after: anchor,
+    );
+  }
+
+  /// Before [beforeKey], otherwise last in the group [newParentKey], otherwise
+  /// last at the root. Any key that cannot move leaves everything in place.
+  void moveActions(
+    ActionSource source,
+    List<int> keys, {
+    int? beforeKey,
+    int? newParentKey,
+  }) {
+    final moved = [for (final key in keys) node<ActionNode>(key)];
+    final before = beforeKey == null ? null : node<ActionNode>(beforeKey);
+    if (moved.contains(null) ||
+        moved.toSet().length != moved.length ||
+        (beforeKey != null && before == null)) {
+      return;
+    }
+    (before?.container ?? _level(source, newParentKey))?.move(
+      moved.nonNulls,
+      before: before,
+    );
+  }
+
+  void setActionTriggerOn(ActionLocation location, TriggerOn on) =>
+      action(location)?.data.update(
+        (action) => action.copyWith(
+          on: on,
+          interval: on.allowsInterval ? action.interval : null,
+          threshold: on.allowsThreshold ? action.threshold : null,
+        ),
+      );
+
+  List<ActionNode> _outermost(Iterable<int> keys) {
+    final actions = [for (final key in keys) ?node<ActionNode>(key)];
+    return [
+      for (final action in actions)
+        if (!actions.any(action.isWithin)) action,
+    ];
+  }
 }
-
-/// Inserts a copy of each of [keys] right after it. A key already covered by
-/// another one's subtree is skipped. The copies carry their source's editIds;
-/// `assignEditIds` re-keys them on the way into the draft.
-final class DuplicateActions extends ConfigEdit {
-  DuplicateActions(this.source, this.keys);
-
-  final ActionSource source;
-  final List<int> keys;
-
-  @override
-  String get label =>
-      keys.length == 1 ? 'duplicate action' : 'duplicate actions';
-
-  @override
-  Config apply(Config config) => source.update(config, (common) {
-    bool covered(int key) {
-      for (
-        var parent = parentOfAction(common, key);
-        parent != null;
-        parent = parentOfAction(common, parent)
-      ) {
-        if (keys.contains(parent)) return true;
-      }
-      return false;
-    }
-
-    var next = common;
-    for (final key in keys) {
-      if (covered(key)) continue;
-      final source = actionByKey(next, key);
-      if (source == null) continue;
-      next = insertActionAfter(next, key, source.copyWith());
-    }
-    return next;
-  });
-
-  @override
-  ConfigEdit inverse(Config config) =>
-      RestoreGestures(config, label: 'remove duplicate action');
-}
-
-/// Enables or disables [keys] as one edit.
-final class SetActionsEnabled extends ConfigEdit {
-  SetActionsEnabled(this.source, this.keys, {required this.enabled});
-
-  final ActionSource source;
-  final List<int> keys;
-  final bool enabled;
-
-  @override
-  String get label => enabled ? 'enable actions' : 'disable actions';
-
-  @override
-  Config apply(Config config) => source.update(config, (common) {
-    var next = common;
-    for (final key in keys) {
-      next = updateAction(next, key, (a) => a.copyWith(enabled: enabled));
-    }
-    return next;
-  });
-
-  @override
-  ConfigEdit inverse(Config config) =>
-      RestoreGestures(config, label: 'toggle actions');
-}
-
-/// Inserts [actions] after [afterKey] (keeping their order), or as the last
-/// children of [parentKey], or at the end of the root level.
-final class InsertActions extends ConfigEdit {
-  InsertActions(this.source, this.actions, {this.afterKey, this.parentKey});
-
-  final ActionSource source;
-  final List<TriggerAction> actions;
-  final int? afterKey;
-  final int? parentKey;
-
-  @override
-  String get label => actions.length == 1 ? 'paste action' : 'paste actions';
-
-  @override
-  Config apply(Config config) => source.update(config, (common) {
-    var next = common;
-    final after = afterKey;
-    if (after != null) {
-      // Inserting each one directly after the same anchor reverses them, so
-      // walk backwards to land in the order they were copied.
-      for (final action in actions.reversed) {
-        next = insertActionAfter(next, after, action);
-      }
-      return next;
-    }
-    for (final action in actions) {
-      final parent = parentKey;
-      next = parent == null
-          ? addAction(next, action)
-          : addActionToParent(next, parent, action);
-    }
-    return next;
-  });
-
-  @override
-  ConfigEdit inverse(Config config) =>
-      RestoreGestures(config, label: 'remove pasted actions');
-}
-
-/// Moves [keys] (each with its nested actions) before [beforeKey], or to the
-/// end of [newParentKey]'s actions, or to the end of the root level.
-final class MoveActions extends ConfigEdit {
-  MoveActions(this.source, this.keys, {this.beforeKey, this.newParentKey});
-
-  final ActionSource source;
-  final List<int> keys;
-  final int? beforeKey;
-  final int? newParentKey;
-
-  @override
-  String get label => 'move actions';
-
-  @override
-  Config apply(Config config) => source.update(
-    config,
-    (common) => moveActions(
-      common,
-      keys,
-      beforeKey: beforeKey,
-      newParentKey: newParentKey,
-    ),
-  );
-
-  @override
-  ConfigEdit inverse(Config config) =>
-      RestoreGestures(config, label: 'move actions');
-}
-
-ConfigEdit setActionTriggerOn(ActionLocation location, TriggerOn on) =>
-    BatchEdit([
-      SetLens<TriggerOnValue>(actionTriggerOnLens(location), on),
-      if (!on.allowsInterval)
-        SetLens<String?>(actionIntervalLens(location), null),
-      if (!on.allowsThreshold)
-        SetLens<String?>(actionThresholdLens(location), null),
-    ], label: 'set trigger on');

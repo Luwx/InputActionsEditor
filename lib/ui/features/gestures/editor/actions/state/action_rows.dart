@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/model/action.dart';
-import 'package:input_actions_editor/ui/common/tree_list/tree_move.dart';
+import 'package:tree_list/tree_list.dart';
 
 /// One rendered row of a gesture's action tree, in document order.
 final class ActionRow extends Equatable {
@@ -44,7 +44,6 @@ final class ActionRow extends Equatable {
 }
 
 List<ActionRow> flattenActionRows(
-  ActionSource source,
   List<TriggerAction> actions,
 ) {
   final rows = <ActionRow>[];
@@ -67,7 +66,7 @@ List<ActionRow> flattenActionRows(
           : [...chain, index < level.length - 1];
       rows.add(
         ActionRow(
-          location: source.locationOf(editId),
+          location: ActionLocation(editId: editId),
           parentKey: parentKey,
           depth: depth,
           indexInLevel: index,

@@ -1,14 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:input_actions_editor/domain/edit/config_edit.dart';
+import 'package:input_actions_editor/domain/edit/config_queries.dart';
 import 'package:input_actions_editor/domain/edit/edit_scope.dart';
 import 'package:input_actions_editor/domain/edit/edits/action_edits.dart';
 import 'package:input_actions_editor/domain/edit/edits/gesture_edits.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/model/action.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/trigger_common.dart';
 import 'package:input_actions_editor/store/config_controller.dart';
@@ -16,11 +17,30 @@ import 'package:input_actions_editor/store/edit_reveal_provider.dart';
 
 import '../helpers/seeded_config_controller.dart';
 
+extension on ConfigController {
+  void setThreshold(GestureLocation location, String value) => edit(
+    (tree) => tree.updateCommon(
+      location,
+      (common) => common.copyWith(threshold: value),
+    ),
+  );
+
+  void setCommand(ActionLocation location, String command) => setField(
+    (tree) => tree.action(location)?.data,
+    actionCommandField,
+    command,
+  );
+
+  void addAction(GestureLocation location, TriggerAction action) => edit(
+    (tree) => tree.addAction(ActionSource.gesture(location.editId), action),
+  );
+}
+
 void main() {
   const seed = Config(
-    mouseNodes: [
-      GestureNode.leaf(PressGesture(common: TriggerCommon(threshold: '1'))),
-      GestureNode.leaf(
+    mouseEntries: [
+      GestureEntry.single(PressGesture(common: TriggerCommon(threshold: '1'))),
+      GestureEntry.single(
         PressGesture(
           common: TriggerCommon(
             threshold: '2',
@@ -60,13 +80,7 @@ void main() {
     final location = locationAt(1);
     controller()
       ..coalesceEnabled = false
-      ..add(
-        UpdateGestureCommon(
-          location,
-          (common) => common.copyWith(threshold: '99'),
-        ),
-        scope: const GesturesScope(),
-      )
+      ..setThreshold(location, '99')
       ..undo(scope: const GesturesScope());
 
     expect(reveal()?.gesture, location);
@@ -75,18 +89,13 @@ void main() {
 
   test('undoing an action edit points at the action inside its gesture', () {
     final location = locationAt(1);
-    final action = actionsOf(gestureAt(draft(), location)!.common).last;
+    final action = gestureAt(draft(), location)!.common.actions.last;
 
     controller()
       ..coalesceEnabled = false
-      ..add(
-        SetLens<String>(
-          actionCommandLens(
-            ActionLocation(gesture: location, editId: action.editId!),
-          ),
-          'changed',
-        ),
-        scope: const GesturesScope(),
+      ..setCommand(
+        ActionLocation(editId: action.editId!),
+        'changed',
       )
       ..undo(scope: const GesturesScope());
 
@@ -98,13 +107,7 @@ void main() {
     final location = locationAt(0);
     controller()
       ..coalesceEnabled = false
-      ..add(
-        UpdateGestureCommon(
-          location,
-          (common) => common.copyWith(threshold: '77'),
-        ),
-        scope: const GesturesScope(),
-      )
+      ..setThreshold(location, '77')
       ..undo(scope: const GesturesScope());
     final afterUndo = reveal()!;
 
@@ -118,7 +121,7 @@ void main() {
     final location = locationAt(0);
     controller()
       ..coalesceEnabled = false
-      ..add(RemoveGestures([location]), scope: const GesturesScope())
+      ..edit((tree) => tree.removeGestures([location]))
       ..undo(scope: const GesturesScope());
 
     expect(reveal()?.gesture, location);
@@ -127,12 +130,11 @@ void main() {
   test('undoing an addition has nothing to point at', () {
     controller()
       ..coalesceEnabled = false
-      ..add(
-        AddGesture(
+      ..edit(
+        (tree) => tree.addGesture(
           DeviceType.mouse,
           const PressGesture(common: TriggerCommon(threshold: '3')),
         ),
-        scope: const GesturesScope(),
       )
       ..undo(scope: const GesturesScope());
 
@@ -141,44 +143,39 @@ void main() {
 
   test('replaying a step onto a vanished action changes nothing', () {
     final location = locationAt(1);
-    final action = actionsOf(gestureAt(draft(), location)!.common).last;
-    final target = ActionLocation(gesture: location, editId: action.editId!);
-    final edit = SetLens<String>(actionCommandLens(target), 'changed');
+    final action = gestureAt(draft(), location)!.common.actions.last;
+    final target = ActionLocation(editId: action.editId!);
 
     controller()
       ..coalesceEnabled = false
-      ..add(RemoveGestures([location]), scope: const GesturesScope());
+      ..edit((tree) => tree.removeGestures([location]));
+    final before = draft();
 
     // The gesture, and with it the action, is gone; the step must not throw.
-    expect(edit.apply(draft()), draft());
+    controller().setCommand(target, 'changed');
+    expect(draft(), before);
   });
 
   test('redoing an add keeps the id later steps address it by', () {
     final location = locationAt(0);
     final notifier = controller()..coalesceEnabled = false;
 
-    final target = ActionLocation(gesture: location, editId: 7001);
+    const target = ActionLocation(editId: 7001);
     notifier
-      ..add(
-        AddAction(
-          ActionSource.gesture(location),
-          const TriggerAction(
-            action: CommandAction(command: 'new'),
-            editId: 7001,
-          ),
+      ..addAction(
+        location,
+        const TriggerAction(
+          action: CommandAction(command: 'new'),
+          editId: 7001,
         ),
-        scope: const GesturesScope(),
       )
-      ..add(
-        SetLens<String>(actionCommandLens(target), 'edited'),
-        scope: const GesturesScope(),
-      )
+      ..setCommand(target, 'edited')
       ..undo(scope: const GesturesScope())
       ..undo(scope: const GesturesScope())
       ..redo(scope: const GesturesScope())
       ..redo(scope: const GesturesScope());
 
-    final action = actionAt(draft(), target);
+    final action = container.read(configSessionProvider).action(target);
     expect(action, isNotNull);
     expect((action!.action as CommandAction).command, 'edited');
   });
@@ -189,30 +186,24 @@ void main() {
     final location = locationAt(0);
     final notifier = controller()..coalesceEnabled = false;
 
-    final target = ActionLocation(gesture: location, editId: childId);
+    const target = ActionLocation(editId: childId);
 
     notifier
-      ..add(
-        AddAction(
-          ActionSource.gesture(location),
-          const TriggerAction(
-            action: ActionGroup(
-              actions: [
-                TriggerAction(
-                  action: CommandAction(command: 'inner'),
-                  editId: childId,
-                ),
-              ],
-            ),
-            editId: groupId,
+      ..addAction(
+        location,
+        const TriggerAction(
+          action: ActionGroup(
+            actions: [
+              TriggerAction(
+                action: CommandAction(command: 'inner'),
+                editId: childId,
+              ),
+            ],
           ),
+          editId: groupId,
         ),
-        scope: const GesturesScope(),
       )
-      ..add(
-        SetLens<int?>(actionLimitLens(target), 5),
-        scope: const GesturesScope(),
-      )
+      ..setField((tree) => tree.action(target)?.data, actionLimitField, 5)
       ..undo(scope: const GesturesScope());
 
     expect(reveal()?.actionEditId, childId);
@@ -224,12 +215,12 @@ void main() {
         configControllerProvider.overrideWith(
           () => SeededController(
             const Config(
-              mouseNodes: [
-                GestureNode.group(
+              mouseEntries: [
+                GestureEntry.group(
                   name: 'G1',
                   editId: 901,
                   children: [
-                    GestureNode.leaf(PressGesture(common: TriggerCommon())),
+                    GestureEntry.single(PressGesture(common: TriggerCommon())),
                   ],
                 ),
               ],
@@ -247,9 +238,10 @@ void main() {
     );
     container.read(configControllerProvider.notifier)
       ..coalesceEnabled = false
-      ..add(
-        SetLens<String?>(gestureGroupThresholdLens(location), '42'),
-        scope: const GesturesScope(),
+      ..setField(
+        (tree) => tree.group(location)?.data,
+        gestureGroupThresholdField,
+        '42',
       )
       ..undo(scope: const GesturesScope());
 
@@ -257,8 +249,8 @@ void main() {
     expect(reveal?.group, location);
     expect(reveal?.gesture, isNull);
     expect(
-      changedGestureGroupFields(reveal!.before, reveal.after, location),
-      contains(ConfigDirtyField.gestureGroupThreshold),
+      reveal!.changed(location.editId, [gestureGroupThresholdField]),
+      isTrue,
     );
   });
 }

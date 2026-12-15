@@ -1,9 +1,9 @@
+import 'package:edit_tree/edit_tree.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:forui/forui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:input_actions_editor/domain/diff/dirty_semantics.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
 import 'package:input_actions_editor/services/kglobalaccel_service.dart';
 import 'package:input_actions_editor/ui/common/file_icon.dart';
 import 'package:input_actions_editor/ui/common/label_with_tooltip.dart';
@@ -37,8 +37,8 @@ class EditorPlasmaShortcut extends HookConsumerWidget {
     final l10n = context.l10n;
     final colors = context.theme.colors;
     final typography = context.theme.typography;
-    final componentField = ref.actionSchemaField(context, actionComponentField);
-    final shortcutField = ref.actionSchemaField(context, actionShortcutField);
+    final componentField = ref.actionField(context, actionComponentField);
+    final shortcutField = ref.actionField(context, actionShortcutField);
     final componentController = useSyncedTextController(
       componentField.text,
       componentField.onTextChanged,
@@ -110,7 +110,7 @@ class EditorPlasmaShortcut extends HookConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           RevealedField(
-            field: ConfigDirtyField.actionComponent,
+            field: actionComponentField,
             child: FTextField(
               control: FTextFieldControl.managed(
                 controller: componentController,
@@ -128,7 +128,7 @@ class EditorPlasmaShortcut extends HookConsumerWidget {
           ),
           const SizedBox(height: 6),
           RevealedField(
-            field: ConfigDirtyField.actionShortcut,
+            field: actionShortcutField,
             child: FTextField(
               control: FTextFieldControl.managed(
                 controller: shortcutController,

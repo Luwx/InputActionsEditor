@@ -1,12 +1,13 @@
 import 'package:collection/collection.dart';
-import 'package:input_actions_editor/domain/edit/schema/edit_schema.dart'
-    show ConfigDirtyField, GestureGroupLocation, GestureLocation;
+import 'package:input_actions_editor/domain/edit/config_tree.dart';
+import 'package:input_actions_editor/domain/edit/fields.dart';
+import 'package:input_actions_editor/domain/edit/locations.dart';
 import 'package:input_actions_editor/model/condition.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
 import 'package:input_actions_editor/model/finger_range.dart';
 import 'package:input_actions_editor/model/gesture.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/touchpad_gesture.dart';
 import 'package:input_actions_editor/model/touchscreen_gesture.dart';
@@ -31,7 +32,7 @@ enum SharedTriggerProperty {
 
   /// The group's value for this property, or null when the group does not
   /// share it.
-  Object? read(GestureGroupNode group) => switch (this) {
+  Object? read(GestureGroup group) => switch (this) {
     SharedTriggerProperty.id => group.id,
     SharedTriggerProperty.threshold => group.threshold,
     SharedTriggerProperty.resumeTimeout => group.resumeTimeout,
@@ -71,12 +72,12 @@ enum SharedTriggerProperty {
         TouchscreenGesture(:final fingers) => fingers,
         _ => null,
       },
-      SharedTriggerProperty.speed => _motionOf(gesture)?.speed,
+      SharedTriggerProperty.speed => motionOf(gesture)?.speed,
       SharedTriggerProperty.instant => switch (gesture) {
         PressGesture(:final instant) => instant,
         _ => null,
       },
-      SharedTriggerProperty.lockPointer => _motionOf(gesture)?.lockPointer,
+      SharedTriggerProperty.lockPointer => motionOf(gesture)?.lockPointer,
     };
   }
 
@@ -84,9 +85,9 @@ enum SharedTriggerProperty {
   Gesture writeOn(Gesture gesture, Object? value) {
     final common = gesture.common;
     Gesture withCommon(TriggerCommon next) => gesture.withCommon(next);
-    Gesture withMotion(MotionCommon Function(MotionCommon) update) =>
-        switch (_motionOf(gesture)) {
-          final motion? => _withMotion(gesture, update(motion)),
+    Gesture updateMotion(MotionCommon Function(MotionCommon) update) =>
+        switch (motionOf(gesture)) {
+          final motion? => withMotion(gesture, update(motion)),
           null => gesture,
         };
     return switch (this) {
@@ -127,14 +128,14 @@ enum SharedTriggerProperty {
         TouchscreenGesture() => gesture.withFingers(value as FingerRange?),
         _ => gesture,
       },
-      SharedTriggerProperty.speed => withMotion(
+      SharedTriggerProperty.speed => updateMotion(
         (m) => m.copyWith(speed: value as TriggerSpeed?),
       ),
       SharedTriggerProperty.instant => switch (gesture) {
         PressGesture() => gesture.copyWith(instant: value as bool?),
         _ => gesture,
       },
-      SharedTriggerProperty.lockPointer => withMotion(
+      SharedTriggerProperty.lockPointer => updateMotion(
         (m) => m.copyWith(lockPointer: value as bool?),
       ),
     };
@@ -142,46 +143,24 @@ enum SharedTriggerProperty {
 }
 
 /// Gesture fields absent here never inherit.
-const Map<ConfigDirtyField, SharedTriggerProperty> sharedPropertyOfField = {
-  ConfigDirtyField.gestureId: SharedTriggerProperty.id,
-  ConfigDirtyField.gestureThreshold: SharedTriggerProperty.threshold,
-  ConfigDirtyField.gestureResumeTimeout: SharedTriggerProperty.resumeTimeout,
-  ConfigDirtyField.gestureAccelerated: SharedTriggerProperty.accelerated,
-  ConfigDirtyField.gestureBlockEvents: SharedTriggerProperty.blockEvents,
-  ConfigDirtyField.gestureClearModifiers: SharedTriggerProperty.clearModifiers,
-  ConfigDirtyField.gestureSetLastTrigger: SharedTriggerProperty.setLastTrigger,
-  ConfigDirtyField.gestureEndConditions: SharedTriggerProperty.endConditions,
-  ConfigDirtyField.gestureMouseButtons: SharedTriggerProperty.mouseButtons,
-  ConfigDirtyField.gestureMouseButtonsExactOrder:
-      SharedTriggerProperty.mouseButtonsExactOrder,
-  ConfigDirtyField.touchpadFingers: SharedTriggerProperty.fingers,
-  ConfigDirtyField.touchscreenFingers: SharedTriggerProperty.fingers,
-  ConfigDirtyField.mouseGestureStrokeMotionSpeed: SharedTriggerProperty.speed,
-  ConfigDirtyField.mouseGestureSwipeMotionSpeed: SharedTriggerProperty.speed,
-  ConfigDirtyField.circleMotionSpeed: SharedTriggerProperty.speed,
-  ConfigDirtyField.touchpadMotionSpeed: SharedTriggerProperty.speed,
-  ConfigDirtyField.touchscreenMotionSpeed: SharedTriggerProperty.speed,
-  ConfigDirtyField.pressInstant: SharedTriggerProperty.instant,
-  ConfigDirtyField.mouseGestureStrokeMotionLockPointer:
-      SharedTriggerProperty.lockPointer,
-  ConfigDirtyField.mouseGestureSwipeMotionLockPointer:
-      SharedTriggerProperty.lockPointer,
-  ConfigDirtyField.circleMotionLockPointer: SharedTriggerProperty.lockPointer,
-};
-
-MotionCommon? _motionOf(Gesture gesture) => switch (gesture) {
-  MouseGesture(:final motion) => motion,
-  TouchpadGesture() => gesture.motionOrNull,
-  TouchscreenGesture() => gesture.motionOrNull,
-  _ => null,
-};
-
-Gesture _withMotion(Gesture gesture, MotionCommon motion) => switch (gesture) {
-  MouseGesture() => gesture.withMotion(motion),
-  TouchpadGesture() => gesture.withMotion(motion),
-  TouchscreenGesture() => gesture.withMotion(motion),
-  _ => gesture,
-};
+final Map<GestureField<Object?>, SharedTriggerProperty> sharedPropertyOfField =
+    {
+      gestureIdField: SharedTriggerProperty.id,
+      gestureThresholdField: SharedTriggerProperty.threshold,
+      gestureResumeTimeoutField: SharedTriggerProperty.resumeTimeout,
+      gestureAcceleratedField: SharedTriggerProperty.accelerated,
+      gestureBlockEventsField: SharedTriggerProperty.blockEvents,
+      gestureClearModifiersField: SharedTriggerProperty.clearModifiers,
+      gestureSetLastTriggerField: SharedTriggerProperty.setLastTrigger,
+      gestureEndConditionsField: SharedTriggerProperty.endConditions,
+      gestureMouseButtonsField: SharedTriggerProperty.mouseButtons,
+      gestureMouseButtonsExactOrderField:
+          SharedTriggerProperty.mouseButtonsExactOrder,
+      gestureFingersField: SharedTriggerProperty.fingers,
+      gestureSpeedField: SharedTriggerProperty.speed,
+      pressInstantField: SharedTriggerProperty.instant,
+      gestureLockPointerField: SharedTriggerProperty.lockPointer,
+    };
 
 /// One property a gesture picks up from an ancestor group.
 class InheritedProperty {
@@ -212,12 +191,12 @@ Map<int, List<InheritedProperty>> inheritedPropertiesForDevice(
 ) {
   final result = <int, List<InheritedProperty>>{};
 
-  void walk(List<GestureNode> level, List<GestureGroupNode> ancestors) {
+  void walk(List<GestureEntry> level, List<GestureGroup> ancestors) {
     for (final node in level) {
       switch (node) {
-        case GestureGroupNode(:final children):
+        case GestureGroup(:final children):
           walk(children, [...ancestors, node]);
-        case GestureLeaf(:final gesture):
+        case SingleGesture(:final gesture):
           final editId = gesture.common.editId;
           if (editId == null || ancestors.isEmpty) continue;
           final inherited = <InheritedProperty>[];
@@ -240,7 +219,7 @@ Map<int, List<InheritedProperty>> inheritedPropertiesForDevice(
     }
   }
 
-  walk(config.nodesForDevice(device), const []);
+  walk(config.entriesForDevice(device), const []);
   return result;
 }
 
@@ -281,10 +260,10 @@ Map<int, List<InheritedCondition>> inheritedConditionsForDevice(
 ) {
   final result = <int, List<InheritedCondition>>{};
 
-  void walk(List<GestureNode> level, List<InheritedCondition> ancestors) {
+  void walk(List<GestureEntry> level, List<InheritedCondition> ancestors) {
     for (final node in level) {
       switch (node) {
-        case GestureGroupNode(:final children, :final conditions, :final name):
+        case GestureGroup(:final children, :final conditions, :final name):
           final editId = node.editId;
           if (editId != null && ancestors.isNotEmpty) {
             result[editId] = ancestors;
@@ -298,7 +277,7 @@ Map<int, List<InheritedCondition>> inheritedConditionsForDevice(
                 groupEditId: editId,
               ),
           ]);
-        case GestureLeaf(:final gesture):
+        case SingleGesture(:final gesture):
           final editId = gesture.common.editId;
           if (editId == null || ancestors.isEmpty) continue;
           result[editId] = ancestors;
@@ -306,7 +285,7 @@ Map<int, List<InheritedCondition>> inheritedConditionsForDevice(
     }
   }
 
-  walk(config.nodesForDevice(device), const []);
+  walk(config.entriesForDevice(device), const []);
   return result;
 }
 
@@ -327,17 +306,34 @@ List<InheritedCondition> inheritedConditionsForGroup(
     inheritedConditionsForDevice(config, location.device)[location.editId] ??
     const [];
 
-/// Where a gesture sets a value its groups also set, the group's replaces it.
-Config withGroupValues(Config config) => _mapLeaves(
-  config,
-  (gesture, handed) {
-    var next = gesture;
-    for (final property in handed.keys) {
-      if (property.readOn(next) != null) next = property.writeOn(next, null);
+/// Where a gesture in [level] sets a value one of its groups hands down, the
+/// group's replaces it.
+void clearHandedValues(
+  List<GestureTreeNode<Object>> level, [
+  Set<SharedTriggerProperty> handed = const {},
+]) {
+  for (final node in level) {
+    switch (node) {
+      case GroupNode():
+        final group = node.data.value;
+        clearHandedValues(node.children.items, {
+          ...handed,
+          for (final property in SharedTriggerProperty.values)
+            if (property.read(group) != null) property,
+        });
+      case GestureNode() when handed.isNotEmpty:
+        node.data.update(
+          (gesture) => handed.fold(
+            gesture,
+            (gesture, property) => property.readOn(gesture) == null
+                ? gesture
+                : property.writeOn(gesture, null),
+          ),
+        );
+      case GestureNode():
     }
-    return next;
-  },
-);
+  }
+}
 
 /// [config] as the daemon runs it, group values filled into each gesture.
 Config withInheritedValues(Config config) => _mapLeaves(
@@ -356,15 +352,15 @@ Config _mapLeaves(
   Gesture Function(Gesture gesture, Map<SharedTriggerProperty, Object> handed)
   map,
 ) {
-  List<GestureNode>? walk(
-    List<GestureNode> nodes,
+  List<GestureEntry>? walk(
+    List<GestureEntry> nodes,
     Map<SharedTriggerProperty, Object> handed,
   ) {
     var changed = false;
-    final out = <GestureNode>[];
+    final out = <GestureEntry>[];
     for (final node in nodes) {
       switch (node) {
-        case GestureGroupNode(:final children):
+        case GestureGroup(:final children):
           final below = walk(children, {
             ...handed,
             for (final property in SharedTriggerProperty.values)
@@ -372,10 +368,10 @@ Config _mapLeaves(
           });
           changed |= below != null;
           out.add(below == null ? node : node.copyWith(children: below));
-        case GestureLeaf(:final gesture):
+        case SingleGesture(:final gesture):
           final next = handed.isEmpty ? gesture : map(gesture, handed);
           changed |= next != gesture;
-          out.add(next == gesture ? node : GestureNode.leaf(next));
+          out.add(next == gesture ? node : GestureEntry.single(next));
       }
     }
     return changed ? out : null;
@@ -383,8 +379,8 @@ Config _mapLeaves(
 
   var result = config;
   for (final device in DeviceType.values) {
-    final nodes = walk(config.nodesForDevice(device), const {});
-    if (nodes != null) result = result.withNodesForDevice(device, nodes);
+    final nodes = walk(config.entriesForDevice(device), const {});
+    if (nodes != null) result = result.withEntriesForDevice(device, nodes);
   }
   return result;
 }

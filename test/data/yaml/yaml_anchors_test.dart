@@ -3,7 +3,7 @@ import 'package:input_actions_editor/data/config_decoder.dart';
 import 'package:input_actions_editor/data/config_encoder.dart';
 import 'package:input_actions_editor/model/config.dart';
 import 'package:input_actions_editor/model/enums.dart';
-import 'package:input_actions_editor/model/gesture_node.dart';
+import 'package:input_actions_editor/model/gesture_entry.dart';
 import 'package:input_actions_editor/model/mouse_gesture.dart';
 import 'package:input_actions_editor/model/stroke.dart';
 import 'package:yaml/yaml.dart';
@@ -70,16 +70,16 @@ anchors:
 
 int _count(String text, String pattern) => pattern.allMatches(text).length;
 
-GestureGroupNode _group(List<GestureNode> nodes, int index) =>
-    nodes[index] as GestureGroupNode;
+GestureGroup _group(List<GestureEntry> nodes, int index) =>
+    nodes[index] as GestureGroup;
 
-Config _withMouse(Config config, List<GestureNode> nodes) =>
-    config.copyWith(mouseNodes: nodes);
+Config _withMouse(Config config, List<GestureEntry> nodes) =>
+    config.copyWith(mouseEntries: nodes);
 
 void main() {
   final decoded = decodeConfig(_wiki);
-  final firefox = _group(decoded.mouseNodes, 0);
-  final codium = _group(decoded.mouseNodes, 1);
+  final firefox = _group(decoded.mouseEntries, 0);
+  final codium = _group(decoded.mouseEntries, 1);
   final firefoxStrokes = _group(firefox.children, 0);
 
   test('an untouched file keeps its anchors and aliases', () {
@@ -171,8 +171,10 @@ touchpad:
     final config = decodeConfig(original);
     final first = config.mouseGestures.first as StrokeGesture;
     final edited = _withMouse(config, [
-      GestureNode.leaf(first.copyWith(strokes: [const Stroke('MAAAMTNkZAA=')])),
-      ...config.mouseNodes.skip(1),
+      GestureEntry.single(
+        first.copyWith(strokes: [const Stroke('MAAAMTNkZAA=')]),
+      ),
+      ...config.mouseEntries.skip(1),
     ]);
     final encoded = encodeConfig(edited, original);
 

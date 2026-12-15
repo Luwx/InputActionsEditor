@@ -4,12 +4,12 @@ import 'package:forui/forui.dart';
 import 'package:input_actions_editor/model/action.dart';
 import 'package:input_actions_editor/ui/common/drag_cursor.dart';
 import 'package:input_actions_editor/ui/common/icon_picker/icon_picker_dialog.dart';
-import 'package:input_actions_editor/ui/common/tree_list/tree_move.dart';
 import 'package:input_actions_editor/ui/common/use_drag_escape_cancel.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/editors/editor_context_menu/menu_tree.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/editors/editor_context_menu/widgets/menu_item_icon.dart';
 import 'package:input_actions_editor/ui/features/gestures/editor/actions/editors/editor_context_menu/widgets/menu_row_drag.dart';
 import 'package:input_actions_editor/ui/l10n/context_ext.dart';
+import 'package:tree_list/tree_list.dart';
 
 class MenuTreeView extends HookWidget {
   const MenuTreeView({
